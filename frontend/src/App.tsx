@@ -7,6 +7,8 @@ import { ToastProvider } from "@/components/ui/toast";
 import { AIProvider } from "@/context/AIContext";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { getDefaultRouteForRole } from "@/lib/navigation";
+import { AnalyticsPage } from "@/pages/AnalyticsPage";
+import { HrRatingPage } from "@/pages/HrRatingPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
 import type { UserRole } from "@/types/auth";
@@ -161,12 +163,7 @@ export function App() {
                   path="/analytics"
                   element={
                     <ProtectedRoute allowedRoles={["ops", "regional", "admin"]}>
-                      <PlaceholderPage
-                        title="Аналитика, рекомендации и «Что если»"
-                        description="Сравнение ОПС, реестр аномалий и симулятор окупаемости энергомер."
-                        screenPage="analytics"
-                        taskRef="T-18"
-                      />
+                      <AnalyticsPage />
                     </ProtectedRoute>
                   }
                 />
@@ -176,12 +173,7 @@ export function App() {
                     <ProtectedRoute
                       allowedRoles={["manager", "ops", "regional", "admin"]}
                     >
-                      <PlaceholderPage
-                        title="HR-рейтинг «Зелёных ОПС»"
-                        description="Рейтинг отделений по энергии, SLA и дисциплине передачи данных."
-                        screenPage="hr_rating"
-                        taskRef="T-18"
-                      />
+                      <HrRatingPage />
                     </ProtectedRoute>
                   }
                 />
