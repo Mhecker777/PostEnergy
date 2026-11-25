@@ -3,7 +3,7 @@ from pathlib import Path
 
 from fastapi import HTTPException, UploadFile, status
 
-from app.schemas.ai import OcrPhotoResponse
+from app.schemas.ai import OcrDetectedMeter, OcrPhotoResponse
 from app.services.ai.provider import LLMProvider, get_llm_provider
 
 
@@ -82,4 +82,14 @@ async def process_meter_ocr_photo(
         confidence=ocr_res.confidence,
         raw_text=ocr_res.raw_text,
         mode=ocr_res.mode,  # type: ignore[arg-type]
+        meters=[
+            OcrDetectedMeter(
+                label=m.label,
+                resource_type=m.resource_type,
+                recognized_value=m.recognized_value,
+                confidence=m.confidence,
+                raw_text=m.raw_text,
+            )
+            for m in ocr_res.meters
+        ],
     )

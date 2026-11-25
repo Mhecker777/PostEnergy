@@ -176,12 +176,13 @@ export function LoginPage() {
                     )}
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-slate-900">
                         {ROLE_LABELS[role]}
                       </span>
-                      <span className="text-xs text-slate-400">
-                        {ROLE_EMAILS[role]}
+                      <span className="font-mono text-xs text-slate-500">
+                        {ROLE_EMAILS[role]} · пароль:{" "}
+                        <strong className="text-slate-700">demo1234</strong>
                       </span>
                     </div>
                     <p className="mt-0.5 text-xs text-slate-500">

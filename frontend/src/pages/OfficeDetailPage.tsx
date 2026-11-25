@@ -4,9 +4,17 @@ import {
   ArrowLeft,
   CalendarPlus,
   Camera,
+  Check,
   CheckCircle2,
+  Copy,
+  KeyRound,
+  Pencil,
+  Plus,
+  RefreshCw,
   ShieldAlert,
   Sparkles,
+  UserPlus,
+  X,
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -18,8 +26,12 @@ import {
 } from "@/api/analytics";
 import { fetchCustomFields, fetchDictionaries } from "@/api/constructor";
 import {
+  createOfficeMeter,
+  createOfficeStaff,
   fetchOfficeDetail,
   fetchOfficeMeters,
+  fetchOfficeStaff,
+  resetOfficeStaffPassword,
   updateOffice,
   uploadOfficePhoto,
 } from "@/api/offices";
@@ -29,6 +41,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GlossaryTooltip } from "@/components/ui/GlossaryTooltip";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { useAI } from "@/context/AIContext";
@@ -43,10 +56,12 @@ import {
   RECOMMENDATION_STATUS_LABELS,
   RESOURCE_COLORS,
   RESOURCE_LABELS,
+  ROLE_LABELS,
   TASK_STATUS_LABELS,
   TASK_TYPE_LABELS,
   getLabel,
   type EfficiencyClass,
+  type OfficeTypeCode,
 } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import type {
@@ -56,6 +71,8 @@ import type {
   MeterOut,
   OfficeAnalyticsResponse,
   OfficeDetail,
+  OfficeStaffCredentialsOut,
+  OfficeStaffOut,
   ReadingOut,
   RecommendationOut,
   TaskOut,
@@ -103,6 +120,50 @@ export function OfficeDetailPage() {
     null,
   );
 
+  // Редактирование основных настроек ОПС
+  const [editSettingsOpen, setEditSettingsOpen] = React.useState(false);
+  const [savingSettings, setSavingSettings] = React.useState(false);
+  const [draftName, setDraftName] = React.useState("");
+  const [draftTypeCode, setDraftTypeCode] = React.useState<OfficeTypeCode>("urban");
+  const [draftAddress, setDraftAddress] = React.useState("");
+  const [draftArea, setDraftArea] = React.useState("100");
+  const [draftFloors, setDraftFloors] = React.useState("1");
+  const [draftVisitors, setDraftVisitors] = React.useState("1000");
+  const [draftHeating, setDraftHeating] = React.useState<
+    "central" | "gas_boiler" | "electric"
+  >("central");
+  const [draftSchedule, setDraftSchedule] = React.useState("");
+  const [draftManagerName, setDraftManagerName] = React.useState("");
+  const [draftEngineerName, setDraftEngineerName] = React.useState("");
+  const [draftLat, setDraftLat] = React.useState("55.75");
+  const [draftLon, setDraftLon] = React.useState("37.61");
+
+  // Сотрудники и учётные записи (логины и пароли)
+  const [staffList, setStaffList] = React.useState<OfficeStaffOut[]>([]);
+  const [addStaffOpen, setAddStaffOpen] = React.useState(false);
+  const [creatingStaff, setCreatingStaff] = React.useState(false);
+  const [newStaffName, setNewStaffName] = React.useState("");
+  const [newStaffRole, setNewStaffRole] = React.useState<"staff" | "manager">("staff");
+  const [newStaffEmail, setNewStaffEmail] = React.useState("");
+  const [newStaffPassword, setNewStaffPassword] = React.useState("");
+  const [issuedStaffCreds, setIssuedStaffCreds] =
+    React.useState<OfficeStaffCredentialsOut | null>(null);
+  const [resettingUserId, setResettingUserId] = React.useState<number | null>(null);
+  const [copiedLogin, setCopiedLogin] = React.useState<string | null>(null);
+
+  // Добавление прибора учёта
+  const [addMeterOpen, setAddMeterOpen] = React.useState(false);
+  const [creatingMeter, setCreatingMeter] = React.useState(false);
+  const [newMeterResource, setNewMeterResource] = React.useState<
+    "electricity" | "heat" | "water" | "gas"
+  >("water");
+  const [newMeterSerial, setNewMeterSerial] = React.useState("");
+  const [newMeterUnit, setNewMeterUnit] = React.useState("м³");
+  const [newMeterInstalled, setNewMeterInstalled] = React.useState(
+    new Date().toISOString().slice(0, 10),
+  );
+  const [newMeterVerifDate, setNewMeterVerifDate] = React.useState("2028-06-15");
+
   React.useEffect(() => {
     if (!Number.isFinite(officeId) || officeId <= 0) {
       return;
@@ -116,8 +177,9 @@ export function OfficeDetailPage() {
       fetchOfficeTasks(officeId),
       fetchCustomFields("post_office"),
       fetchDictionaries(),
+      fetchOfficeStaff(officeId).catch(() => [] as OfficeStaffOut[]),
     ])
-      .then(([detail, mRes, rRes, tRes, fieldsRes, dictsRes]) => {
+      .then(([detail, mRes, rRes, tRes, fieldsRes, dictsRes, staffRes]) => {
         if (!active) return;
         setOffice(detail);
         setDraftCustom(detail.custom_fields ?? {});
@@ -126,6 +188,7 @@ export function OfficeDetailPage() {
         setTasks(tRes);
         setCustomDefs(fieldsRes);
         setDictionaries(dictsRes);
+        setStaffList(staffRes);
       })
       .catch(() => {
         // Toast уже показан в api/client.ts
@@ -218,9 +281,154 @@ export function OfficeDetailPage() {
 
   const canEditCustomFields =
     user?.role === "admin" || user?.role === "regional" || user?.role === "ops";
-  const canUploadPhoto =
+  const canEditOfficeContacts =
     canEditCustomFields ||
     (user?.role === "manager" && user.post_office_id === office?.id);
+  const canUploadPhoto = canEditOfficeContacts;
+  const canManageStaff = canEditOfficeContacts;
+
+  const openEditSettings = () => {
+    if (!office) return;
+    setDraftName(office.name);
+    setDraftTypeCode((office.office_type_code as OfficeTypeCode) || "urban");
+    setDraftAddress(office.address);
+    setDraftArea(String(office.area_m2));
+    setDraftFloors(String(office.floors));
+    setDraftVisitors(String(office.monthly_visitors));
+    setDraftHeating(
+      (office.heating_type as "central" | "gas_boiler" | "electric") || "central",
+    );
+    setDraftSchedule(office.work_schedule);
+    setDraftManagerName(office.manager_name ?? "");
+    setDraftEngineerName(office.engineer_name ?? "");
+    setDraftLat(String(office.lat));
+    setDraftLon(String(office.lon));
+    setEditSettingsOpen(true);
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!office) return;
+    setSavingSettings(true);
+    try {
+      const payload = canEditCustomFields
+        ? {
+            name: draftName.trim(),
+            office_type_code: draftTypeCode,
+            address: draftAddress.trim(),
+            area_m2: Number(draftArea),
+            floors: Number(draftFloors),
+            monthly_visitors: Number(draftVisitors),
+            heating_type: draftHeating,
+            work_schedule: draftSchedule.trim(),
+            manager_name: draftManagerName.trim() || null,
+            engineer_name: draftEngineerName.trim() || null,
+            lat: Number(draftLat),
+            lon: Number(draftLon),
+          }
+        : {
+            work_schedule: draftSchedule.trim(),
+            manager_name: draftManagerName.trim() || null,
+            engineer_name: draftEngineerName.trim() || null,
+          };
+      const updated = await updateOffice(office.id, payload);
+      setOffice(updated);
+      setEditSettingsOpen(false);
+      showToast({
+        title: "Настройки ОПС сохранены",
+        variant: "success",
+      });
+    } catch {
+      // Toast показан через apiClient
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleCreateStaffSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!office || !newStaffName.trim()) return;
+    setCreatingStaff(true);
+    try {
+      const creds = await createOfficeStaff(office.id, {
+        full_name: newStaffName.trim(),
+        role: user?.role === "manager" ? "staff" : newStaffRole,
+        email: newStaffEmail.trim() || undefined,
+        password: newStaffPassword.trim() || undefined,
+      });
+      setStaffList((prev) => [...prev, creds.user]);
+      setIssuedStaffCreds(creds);
+      setAddStaffOpen(false);
+      setNewStaffName("");
+      setNewStaffEmail("");
+      setNewStaffPassword("");
+      showToast({
+        title: "Сотрудник создан",
+        description: `Логин: ${creds.email}`,
+        variant: "success",
+      });
+    } catch {
+      // Toast показан через apiClient
+    } finally {
+      setCreatingStaff(false);
+    }
+  };
+
+  const handleResetStaffPassword = async (targetUser: OfficeStaffOut) => {
+    if (!office) return;
+    setResettingUserId(targetUser.id);
+    try {
+      const creds = await resetOfficeStaffPassword(office.id, targetUser.id);
+      setIssuedStaffCreds(creds);
+      showToast({
+        title: "Выдан новый пароль",
+        description: `Логин: ${creds.email}`,
+        variant: "success",
+      });
+    } catch {
+      // Toast показан через apiClient
+    } finally {
+      setResettingUserId(null);
+    }
+  };
+
+  const handleCopyCreds = async (text: string, marker: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedLogin(marker);
+      window.setTimeout(() => setCopiedLogin(null), 1500);
+    } catch {
+      // ignore clipboard error
+    }
+  };
+
+  const handleCreateMeterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!office || !newMeterSerial.trim()) return;
+    setCreatingMeter(true);
+    try {
+      const created = await createOfficeMeter(office.id, {
+        resource_type: newMeterResource,
+        serial_number: newMeterSerial.trim(),
+        unit: newMeterUnit.trim(),
+        installed_at: newMeterInstalled,
+        verification_interval_months: newMeterResource === "water" ? 48 : 72,
+        next_verification_date: newMeterVerifDate,
+      });
+      setMeters((prev) => [...prev, created]);
+      setAddMeterOpen(false);
+      setNewMeterSerial("");
+      showToast({
+        title: "Прибор учёта добавлен",
+        description: `${getLabel(RESOURCE_LABELS, created.resource_type)} · №${created.serial_number}`,
+        variant: "success",
+      });
+    } catch {
+      // Toast показан через apiClient
+    } finally {
+      setCreatingMeter(false);
+    }
+  };
 
   const handleSaveCustomFields = async () => {
     if (!office) return;
@@ -459,8 +667,19 @@ export function OfficeDetailPage() {
       {tab === "overview" ? (
         <div className="grid gap-6 lg:grid-cols-12">
           <Card className="lg:col-span-6">
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between gap-2">
               <CardTitle>Паспорт отделения</CardTitle>
+              {canEditOfficeContacts ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={openEditSettings}
+                >
+                  <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  Настройки ОПС
+                </Button>
+              ) : null}
             </CardHeader>
             <CardContent className="grid gap-3 text-sm sm:grid-cols-2">
               <div>
@@ -486,6 +705,12 @@ export function OfficeDetailPage() {
                 <p className="text-xs text-slate-500">Руководитель / Инженер</p>
                 <p className="font-medium text-slate-900">
                   {office.manager_name ?? "—"} / {office.engineer_name ?? "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Координаты</p>
+                <p className="font-mono text-xs text-slate-700 tabular-nums">
+                  {office.lat.toFixed(4)}, {office.lon.toFixed(4)}
                 </p>
               </div>
             </CardContent>
@@ -578,6 +803,148 @@ export function OfficeDetailPage() {
               )}
             </CardContent>
           </Card>
+
+          {/* Сотрудники и управляющие: логины и пароли */}
+          <Card className="lg:col-span-12">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <KeyRound className="h-4 w-4 text-blue-700" strokeWidth={1.75} />
+                <CardTitle>
+                  Сотрудники и управляющие ОПС ({staffList.length})
+                </CardTitle>
+              </div>
+              {canManageStaff ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    setNewStaffRole("staff");
+                    setAddStaffOpen(true);
+                  }}
+                >
+                  <UserPlus className="h-4 w-4" strokeWidth={1.75} />
+                  Добавить сотрудника
+                </Button>
+              ) : null}
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {issuedStaffCreds ? (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      Доступ для <strong>{issuedStaffCreds.user.full_name}</strong>: Логин:{" "}
+                      <strong className="font-mono">{issuedStaffCreds.email}</strong> · Пароль:{" "}
+                      <strong className="font-mono">{issuedStaffCreds.password}</strong>
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleCopyCreds(
+                            `Логин: ${issuedStaffCreds.email}\nПароль: ${issuedStaffCreds.password}`,
+                            issuedStaffCreds.email,
+                          )
+                        }
+                        className="inline-flex items-center gap-1 rounded border border-emerald-300 bg-white px-2 py-1 font-medium text-emerald-800 hover:bg-emerald-100"
+                      >
+                        {copiedLogin === issuedStaffCreds.email ? (
+                          <>
+                            <Check className="h-3.5 w-3.5" />
+                            Скопировано
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" />
+                            Копировать
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIssuedStaffCreds(null)}
+                        className="text-emerald-700 hover:underline"
+                      >
+                        Скрыть
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+
+              {staffList.length === 0 ? (
+                <p className="text-sm text-slate-500">
+                  К этому отделению ещё не привязаны учётные записи сотрудников и управляющего.
+                </p>
+              ) : (
+                <div className="w-full overflow-x-auto rounded-lg border border-slate-200">
+                  <table className="w-full border-collapse text-left text-sm">
+                    <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-500">
+                      <tr>
+                        <th className="whitespace-nowrap px-4 py-2.5">ФИО</th>
+                        <th className="whitespace-nowrap px-4 py-2.5">Роль</th>
+                        <th className="whitespace-nowrap px-4 py-2.5">Логин (email)</th>
+                        <th className="whitespace-nowrap px-4 py-2.5">Пароль</th>
+                        {canManageStaff ? (
+                          <th className="whitespace-nowrap px-4 py-2.5 text-right">Действие</th>
+                        ) : null}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {staffList.map((member) => {
+                        const canReset =
+                          canEditCustomFields ||
+                          (user?.role === "manager" && member.role === "staff");
+                        return (
+                          <tr key={member.id}>
+                            <td className="whitespace-nowrap px-4 py-2.5 font-medium text-slate-900">
+                              {member.full_name}
+                            </td>
+                            <td className="whitespace-nowrap px-4 py-2.5">
+                              <Badge variant={member.role === "manager" ? "info" : "neutral"}>
+                                {ROLE_LABELS[member.role]}
+                              </Badge>
+                            </td>
+                            <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-slate-700">
+                              {member.email}
+                            </td>
+                            <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-slate-700">
+                              {member.demo_password ? (
+                                <span className="rounded bg-slate-100 px-2 py-0.5 font-semibold text-slate-900">
+                                  {member.demo_password}
+                                </span>
+                              ) : (
+                                <span className="text-slate-400">
+                                  Скрыт (сбросьте пароль для выдачи)
+                                </span>
+                              )}
+                            </td>
+                            {canManageStaff ? (
+                              <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                                {canReset ? (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={resettingUserId === member.id}
+                                    onClick={() => void handleResetStaffPassword(member)}
+                                  >
+                                    <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} />
+                                    {resettingUserId === member.id
+                                      ? "Сброс..."
+                                      : "Выдать новый пароль"}
+                                  </Button>
+                                ) : null}
+                              </td>
+                            ) : null}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
       ) : null}
 
@@ -585,8 +952,18 @@ export function OfficeDetailPage() {
       {tab === "readings" ? (
         <div className="space-y-4">
           <Card className="overflow-hidden">
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between gap-2">
               <CardTitle>Приборы учёта ({meters.length})</CardTitle>
+              {canEditCustomFields ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => setAddMeterOpen(true)}
+                >
+                  <Plus className="h-4 w-4" strokeWidth={1.75} />
+                  Добавить прибор учёта
+                </Button>
+              ) : null}
             </CardHeader>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -952,6 +1329,393 @@ export function OfficeDetailPage() {
               </Card>
             ))
           )}
+        </div>
+      ) : null}
+
+      {/* Модальное окно редактирования настроек ОПС */}
+      {editSettingsOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Редактирование настроек ОПС"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+        >
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-lg">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-base font-semibold text-slate-900">
+                Настройки отделения ({office.postal_code})
+              </h3>
+              <button
+                type="button"
+                aria-label="Закрыть"
+                onClick={() => setEditSettingsOpen(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" strokeWidth={1.75} />
+              </button>
+            </div>
+            <form onSubmit={(e) => void handleSaveSettings(e)} className="mt-4 space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                {canEditCustomFields ? (
+                  <>
+                    <div className="space-y-1 sm:col-span-2">
+                      <label className="text-xs font-medium text-slate-700">
+                        Наименование ОПС *
+                      </label>
+                      <Input
+                        required
+                        value={draftName}
+                        onChange={(e) => setDraftName(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-slate-700">
+                        Тип отделения *
+                      </label>
+                      <select
+                        value={draftTypeCode}
+                        onChange={(e) => setDraftTypeCode(e.target.value as OfficeTypeCode)}
+                        className="flex h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
+                      >
+                        {(["flagship", "urban", "suburban", "rural"] as const).map((t) => (
+                          <option key={t} value={t}>
+                            {OFFICE_TYPE_LABELS[t]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-slate-700">
+                        Тип отопления *
+                      </label>
+                      <select
+                        value={draftHeating}
+                        onChange={(e) =>
+                          setDraftHeating(
+                            e.target.value as "central" | "gas_boiler" | "electric",
+                          )
+                        }
+                        className="flex h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
+                      >
+                        <option value="central">Центральное отопление</option>
+                        <option value="gas_boiler">Автономный газовый котёл</option>
+                        <option value="electric">Электроотопление</option>
+                      </select>
+                    </div>
+                    <div className="space-y-1 sm:col-span-2">
+                      <label className="text-xs font-medium text-slate-700">
+                        Адрес *
+                      </label>
+                      <Input
+                        required
+                        value={draftAddress}
+                        onChange={(e) => setDraftAddress(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-slate-700">
+                        Площадь (м²) *
+                      </label>
+                      <Input
+                        required
+                        type="number"
+                        min="1"
+                        step="0.1"
+                        value={draftArea}
+                        onChange={(e) => setDraftArea(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-slate-700">
+                        Этажность *
+                      </label>
+                      <Input
+                        required
+                        type="number"
+                        min="1"
+                        value={draftFloors}
+                        onChange={(e) => setDraftFloors(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-slate-700">
+                        Посетителей в месяц *
+                      </label>
+                      <Input
+                        required
+                        type="number"
+                        min="0"
+                        value={draftVisitors}
+                        onChange={(e) => setDraftVisitors(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-slate-700">
+                        Координаты (lat / lon)
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Input
+                          type="number"
+                          step="0.00001"
+                          value={draftLat}
+                          onChange={(e) => setDraftLat(e.target.value)}
+                        />
+                        <Input
+                          type="number"
+                          step="0.00001"
+                          value={draftLon}
+                          onChange={(e) => setDraftLon(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                  </>
+                ) : null}
+
+                <div className="space-y-1 sm:col-span-2">
+                  <label className="text-xs font-medium text-slate-700">
+                    График работы *
+                  </label>
+                  <Input
+                    required
+                    value={draftSchedule}
+                    onChange={(e) => setDraftSchedule(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-700">
+                    Руководитель ОПС
+                  </label>
+                  <Input
+                    value={draftManagerName}
+                    onChange={(e) => setDraftManagerName(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-700">
+                    Инженер эксплуатации
+                  </label>
+                  <Input
+                    value={draftEngineerName}
+                    onChange={(e) => setDraftEngineerName(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setEditSettingsOpen(false)}
+                >
+                  Отмена
+                </Button>
+                <Button type="submit" disabled={savingSettings}>
+                  {savingSettings ? "Сохранение..." : "Сохранить настройки"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Модальное окно создания сотрудника / управляющего */}
+      {addStaffOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Добавить сотрудника ОПС"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+        >
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-lg">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-base font-semibold text-slate-900">
+                Новый доступ для ОПС №{office.postal_code}
+              </h3>
+              <button
+                type="button"
+                aria-label="Закрыть"
+                onClick={() => setAddStaffOpen(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" strokeWidth={1.75} />
+              </button>
+            </div>
+            <form onSubmit={(e) => void handleCreateStaffSubmit(e)} className="mt-4 space-y-3">
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-slate-700">ФИО *</label>
+                <Input
+                  required
+                  value={newStaffName}
+                  onChange={(e) => setNewStaffName(e.target.value)}
+                  placeholder="Иванов Пётр Сергеевич"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-slate-700">Роль *</label>
+                <select
+                  value={user?.role === "manager" ? "staff" : newStaffRole}
+                  disabled={user?.role === "manager"}
+                  onChange={(e) =>
+                    setNewStaffRole(e.target.value as "staff" | "manager")
+                  }
+                  className="flex h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm disabled:bg-slate-50"
+                >
+                  <option value="staff">Сотрудник ОПС (staff)</option>
+                  {canEditCustomFields ? (
+                    <option value="manager">Руководитель ОПС (manager)</option>
+                  ) : null}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-slate-700">
+                  Логин / Email (оставьте пустым для автогенерации)
+                </label>
+                <Input
+                  type="email"
+                  value={newStaffEmail}
+                  onChange={(e) => setNewStaffEmail(e.target.value)}
+                  placeholder={`staff.${office.postal_code}@post-energy.ru`}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-slate-700">
+                  Пароль (от 6 симв., оставьте пустым для автогенерации)
+                </label>
+                <Input
+                  type="text"
+                  minLength={6}
+                  value={newStaffPassword}
+                  onChange={(e) => setNewStaffPassword(e.target.value)}
+                  placeholder="Автогенерация надёжного пароля"
+                />
+              </div>
+              <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setAddStaffOpen(false)}
+                >
+                  Отмена
+                </Button>
+                <Button type="submit" disabled={creatingStaff}>
+                  {creatingStaff ? "Создание..." : "Создать доступ"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Модальное окно добавления прибора учёта */}
+      {addMeterOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Добавить прибор учёта"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+        >
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-lg">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-base font-semibold text-slate-900">
+                Новый прибор учёта ОПС №{office.postal_code}
+              </h3>
+              <button
+                type="button"
+                aria-label="Закрыть"
+                onClick={() => setAddMeterOpen(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" strokeWidth={1.75} />
+              </button>
+            </div>
+            <form onSubmit={(e) => void handleCreateMeterSubmit(e)} className="mt-4 space-y-3">
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-slate-700">Ресурс *</label>
+                <select
+                  value={newMeterResource}
+                  onChange={(e) => {
+                    const res = e.target.value as
+                      | "electricity"
+                      | "heat"
+                      | "water"
+                      | "gas";
+                    setNewMeterResource(res);
+                    setNewMeterUnit(
+                      res === "electricity"
+                        ? "кВт·ч"
+                        : res === "heat"
+                          ? "Гкал"
+                          : "м³",
+                    );
+                  }}
+                  className="flex h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
+                >
+                  <option value="electricity">Электроэнергия</option>
+                  <option value="water">Водоснабжение</option>
+                  <option value="heat">Тепловая энергия</option>
+                  <option value="gas">Природный газ</option>
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-700">
+                    Серийный № *
+                  </label>
+                  <Input
+                    required
+                    value={newMeterSerial}
+                    onChange={(e) => setNewMeterSerial(e.target.value)}
+                    placeholder={`WA-${office.postal_code}-04`}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-700">
+                    Ед. изм. *
+                  </label>
+                  <Input
+                    required
+                    value={newMeterUnit}
+                    onChange={(e) => setNewMeterUnit(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-700">
+                    Дата установки *
+                  </label>
+                  <Input
+                    required
+                    type="date"
+                    value={newMeterInstalled}
+                    onChange={(e) => setNewMeterInstalled(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-700">
+                    Следующая поверка *
+                  </label>
+                  <Input
+                    required
+                    type="date"
+                    value={newMeterVerifDate}
+                    onChange={(e) => setNewMeterVerifDate(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setAddMeterOpen(false)}
+                >
+                  Отмена
+                </Button>
+                <Button type="submit" disabled={creatingMeter}>
+                  {creatingMeter ? "Сохранение..." : "Добавить прибор"}
+                </Button>
+              </div>
+            </form>
+          </div>
         </div>
       ) : null}
     </div>

@@ -1,10 +1,11 @@
 import * as React from "react";
-import { Download, Plus, Search, X } from "lucide-react";
+import { Check, Copy, Download, KeyRound, Plus, Search, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { fetchCustomFields, fetchDictionaries } from "@/api/constructor";
 import {
   createOffice,
+  createOfficeStaff,
   downloadOfficesXlsx,
   fetchOffices,
   fetchRegions,
@@ -34,7 +35,9 @@ import type {
   CustomFieldDefOut,
   CustomFieldValue,
   DictionaryOut,
+  MeterCreatePayload,
   OfficeListItem,
+  OfficeStaffCredentialsOut,
   RegionSummary,
 } from "@/types/domain";
 
@@ -91,11 +94,32 @@ export function OfficesPage() {
   const [newHeating, setNewHeating] = React.useState<
     "central" | "gas_boiler" | "electric"
   >("central");
+  const [newManagerName, setNewManagerName] = React.useState("");
+  const [newEngineerName, setNewEngineerName] = React.useState("");
   const [newLat, setNewLat] = React.useState(55.7558);
   const [newLon, setNewLon] = React.useState(37.6173);
   const [newCustomFields, setNewCustomFields] = React.useState<
     Record<string, CustomFieldValue>
   >({});
+
+  // Начальные приборы учёта при создании ОПС
+  const [enableElectricityMeter, setEnableElectricityMeter] = React.useState(true);
+  const [enableWaterMeter, setEnableWaterMeter] = React.useState(true);
+  const [enableHeatingMeter, setEnableHeatingMeter] = React.useState(true);
+  const [nextVerifDate, setNextVerifDate] = React.useState("2028-06-15");
+
+  // Опциональное создание учётных записей при создании ОПС
+  const [createManagerAcc, setCreateManagerAcc] = React.useState(true);
+  const [managerEmail, setManagerEmail] = React.useState("");
+  const [managerPassword, setManagerPassword] = React.useState("");
+  const [createStaffAcc, setCreateStaffAcc] = React.useState(true);
+  const [staffFullName, setStaffFullName] = React.useState("");
+  const [staffEmail, setStaffEmail] = React.useState("");
+  const [staffPassword, setStaffPassword] = React.useState("");
+  const [issuedCreds, setIssuedCreds] = React.useState<
+    OfficeStaffCredentialsOut[]
+  >([]);
+  const [copiedEmail, setCopiedEmail] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     Promise.all([
@@ -180,32 +204,106 @@ export function OfficesPage() {
     e.preventDefault();
     setCreating(true);
     try {
+      const cleanCode = newPostalCode.trim();
+      const installedToday = new Date().toISOString().slice(0, 10);
+      const initialMeters: MeterCreatePayload[] = [];
+      if (enableElectricityMeter) {
+        initialMeters.push({
+          resource_type: "electricity",
+          serial_number: `EL-${cleanCode}-01`,
+          unit: "кВт·ч",
+          installed_at: installedToday,
+          verification_interval_months: 72,
+          next_verification_date: nextVerifDate,
+        });
+      }
+      if (enableWaterMeter) {
+        initialMeters.push({
+          resource_type: "water",
+          serial_number: `WA-${cleanCode}-02`,
+          unit: "м³",
+          installed_at: installedToday,
+          verification_interval_months: 48,
+          next_verification_date: nextVerifDate,
+        });
+      }
+      if (enableHeatingMeter && newHeating !== "electric") {
+        const resType = newHeating === "gas_boiler" ? "gas" : "heat";
+        initialMeters.push({
+          resource_type: resType,
+          serial_number: `${resType === "gas" ? "GA" : "HE"}-${cleanCode}-03`,
+          unit: resType === "gas" ? "м³" : "Гкал",
+          installed_at: installedToday,
+          verification_interval_months: 72,
+          next_verification_date: nextVerifDate,
+        });
+      }
+
       const created = await createOffice({
-        postal_code: newPostalCode.trim(),
+        postal_code: cleanCode,
         name: newName.trim(),
         region_id: newRegionId,
         office_type_code: newTypeCode,
         address: newAddress.trim(),
-        lat: newLat,
-        lon: newLon,
+        lat: Number(newLat),
+        lon: Number(newLon),
         area_m2: Number(newArea),
         floors: Number(newFloors),
         work_schedule: newSchedule.trim(),
         monthly_visitors: Number(newVisitors),
         heating_type: newHeating,
+        manager_name: newManagerName.trim() || null,
+        engineer_name: newEngineerName.trim() || null,
         custom_fields: newCustomFields,
+        initial_meters: initialMeters,
       });
+
+      const createdLogins: OfficeStaffCredentialsOut[] = [];
+      if (createManagerAcc) {
+        const mgrCred = await createOfficeStaff(created.id, {
+          role: "manager",
+          full_name:
+            newManagerName.trim() || `Руководитель ОПС ${created.postal_code}`,
+          email: managerEmail.trim() || undefined,
+          password: managerPassword.trim() || undefined,
+        });
+        createdLogins.push(mgrCred);
+      }
+      if (createStaffAcc) {
+        const stfCred = await createOfficeStaff(created.id, {
+          role: "staff",
+          full_name:
+            staffFullName.trim() || `Сотрудник ОПС ${created.postal_code}`,
+          email: staffEmail.trim() || undefined,
+          password: staffPassword.trim() || undefined,
+        });
+        createdLogins.push(stfCred);
+      }
+
       showToast({
         title: "Отделение добавлено",
         description: `ОПС №${created.postal_code} успешно создано`,
         variant: "success",
       });
       setIsCreateOpen(false);
+      if (createdLogins.length > 0) {
+        setIssuedCreds(createdLogins);
+      }
       loadOffices();
     } catch {
       // Toast показан через api/client.ts
     } finally {
       setCreating(false);
+    }
+  };
+
+  const handleCopyText = async (text: string, marker: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedEmail(marker);
+      window.setTimeout(() => setCopiedEmail(null), 1500);
+    } catch {
+      // ignore clipboard errors in headless mode
     }
   };
 
@@ -580,6 +678,56 @@ export function OfficesPage() {
                     onChange={(e) => setNewSchedule(e.target.value)}
                   />
                 </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-700">
+                    Руководитель ОПС (ФИО)
+                  </label>
+                  <Input
+                    value={newManagerName}
+                    onChange={(e) => setNewManagerName(e.target.value)}
+                    placeholder="Иванова М.А."
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-700">
+                    Инженер эксплуатации (ФИО)
+                  </label>
+                  <Input
+                    value={newEngineerName}
+                    onChange={(e) => setNewEngineerName(e.target.value)}
+                    placeholder="Петров А.С."
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-700">
+                    Широта (lat) *
+                  </label>
+                  <Input
+                    required
+                    type="number"
+                    step="0.00001"
+                    min="-90"
+                    max="90"
+                    value={newLat}
+                    onChange={(e) => setNewLat(Number(e.target.value) || 0)}
+                    className="tabular-nums"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-700">
+                    Долгота (lon) *
+                  </label>
+                  <Input
+                    required
+                    type="number"
+                    step="0.00001"
+                    min="-180"
+                    max="180"
+                    value={newLon}
+                    onChange={(e) => setNewLon(Number(e.target.value) || 0)}
+                    className="tabular-nums"
+                  />
+                </div>
               </div>
 
               <MiniLocationPicker
@@ -590,6 +738,130 @@ export function OfficesPage() {
                   setNewLon(lon);
                 }}
               />
+
+              <div className="space-y-2 border-t border-slate-200 pt-3">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Начальные приборы учёта
+                </p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <label className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={enableElectricityMeter}
+                      onChange={(e) => setEnableElectricityMeter(e.target.checked)}
+                      className="h-4 w-4 rounded border-slate-300 text-blue-700"
+                    />
+                    <span>Электроэнергия (кВт·ч)</span>
+                  </label>
+                  <label className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={enableWaterMeter}
+                      onChange={(e) => setEnableWaterMeter(e.target.checked)}
+                      className="h-4 w-4 rounded border-slate-300 text-blue-700"
+                    />
+                    <span>Водоснабжение (м³)</span>
+                  </label>
+                  {newHeating !== "electric" ? (
+                    <label className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={enableHeatingMeter}
+                        onChange={(e) => setEnableHeatingMeter(e.target.checked)}
+                        className="h-4 w-4 rounded border-slate-300 text-blue-700"
+                      />
+                      <span>
+                        {newHeating === "gas_boiler"
+                          ? "Газ (м³)"
+                          : "Теплоснабжение (Гкал)"}
+                      </span>
+                    </label>
+                  ) : null}
+                  <div className="flex items-center gap-2">
+                    <span className="shrink-0 text-xs text-slate-500">Поверка до:</span>
+                    <Input
+                      type="date"
+                      value={nextVerifDate}
+                      onChange={(e) => setNextVerifDate(e.target.value)}
+                      className="h-8 text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2.5 border-t border-slate-200 pt-3">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Доступы работников и управляющего (логин и пароль)
+                </p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-800">
+                      <input
+                        type="checkbox"
+                        checked={createManagerAcc}
+                        onChange={(e) => setCreateManagerAcc(e.target.checked)}
+                        className="h-4 w-4 rounded border-slate-300 text-blue-700"
+                      />
+                      <span>Создать управляющего (manager)</span>
+                    </label>
+                    {createManagerAcc ? (
+                      <div className="space-y-1.5">
+                        <Input
+                          type="email"
+                          value={managerEmail}
+                          onChange={(e) => setManagerEmail(e.target.value)}
+                          placeholder={`manager.${newPostalCode || "109000"}@post-energy.ru (авто)`}
+                          className="h-8 bg-white text-xs"
+                        />
+                        <Input
+                          type="text"
+                          value={managerPassword}
+                          onChange={(e) => setManagerPassword(e.target.value)}
+                          placeholder="Пароль (автогенерация, от 6 симв.)"
+                          className="h-8 bg-white text-xs"
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+
+                  <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-800">
+                      <input
+                        type="checkbox"
+                        checked={createStaffAcc}
+                        onChange={(e) => setCreateStaffAcc(e.target.checked)}
+                        className="h-4 w-4 rounded border-slate-300 text-blue-700"
+                      />
+                      <span>Создать сотрудника ОПС (staff)</span>
+                    </label>
+                    {createStaffAcc ? (
+                      <div className="space-y-1.5">
+                        <Input
+                          type="text"
+                          value={staffFullName}
+                          onChange={(e) => setStaffFullName(e.target.value)}
+                          placeholder="ФИО сотрудника (опционально)"
+                          className="h-8 bg-white text-xs"
+                        />
+                        <Input
+                          type="email"
+                          value={staffEmail}
+                          onChange={(e) => setStaffEmail(e.target.value)}
+                          placeholder={`staff.${newPostalCode || "109000"}@post-energy.ru (авто)`}
+                          className="h-8 bg-white text-xs"
+                        />
+                        <Input
+                          type="text"
+                          value={staffPassword}
+                          onChange={(e) => setStaffPassword(e.target.value)}
+                          placeholder="Пароль (автогенерация, от 6 симв.)"
+                          className="h-8 bg-white text-xs"
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
 
               <div className="space-y-2 border-t border-slate-200 pt-3">
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -619,6 +891,85 @@ export function OfficesPage() {
                 </Button>
               </div>
             </form>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Модальное окно с выданными логинами и паролями после создания ОПС */}
+      {issuedCreds.length > 0 ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Выданные логины и пароли"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+        >
+          <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-5 shadow-lg">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <div className="flex items-center gap-2">
+                <KeyRound className="h-5 w-5 text-blue-700" strokeWidth={1.75} />
+                <h3 className="text-base font-semibold text-slate-900">
+                  Созданные доступы сотрудников
+                </h3>
+              </div>
+              <button
+                type="button"
+                aria-label="Закрыть"
+                onClick={() => setIssuedCreds([])}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" strokeWidth={1.75} />
+              </button>
+            </div>
+            <div className="mt-4 space-y-3">
+              {issuedCreds.map((cred) => (
+                <div
+                  key={cred.email}
+                  className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900">
+                      {cred.user.full_name}
+                    </span>
+                    <Badge variant={cred.user.role === "manager" ? "info" : "neutral"}>
+                      {cred.user.role === "manager" ? "Управляющий" : "Сотрудник ОПС"}
+                    </Badge>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 bg-white px-2.5 py-1.5 font-mono">
+                    <span>
+                      Логин: <strong>{cred.email}</strong> · Пароль:{" "}
+                      <strong>{cred.password}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleCopyText(
+                          `Логин: ${cred.email}\nПароль: ${cred.password}`,
+                          cred.email,
+                        )
+                      }
+                      className="inline-flex items-center gap-1 text-blue-700 hover:underline"
+                    >
+                      {copiedEmail === cred.email ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-600" />
+                          <span>Скопировано</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          <span>Копировать</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 flex justify-end">
+              <Button type="button" onClick={() => setIssuedCreds([])}>
+                Готово
+              </Button>
+            </div>
           </div>
         </div>
       ) : null}

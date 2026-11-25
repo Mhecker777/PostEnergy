@@ -30,8 +30,17 @@ class AiChatResponse(BaseModel):
     mode: Literal["llm", "fallback"]
 
 
+class OcrDetectedMeter(BaseModel):
+    label: str
+    resource_type: str = "water"
+    recognized_value: float
+    confidence: float
+    raw_text: str
+
+
 class OcrPhotoResponse(BaseModel):
     recognized_value: float
     confidence: float
     raw_text: str
     mode: Literal["llm", "fallback"]
+    meters: list[OcrDetectedMeter] = Field(default_factory=list)

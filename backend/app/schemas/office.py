@@ -3,6 +3,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.readings import MeterCreate
+
 
 HeatingTypeLiteral = Literal["central", "gas_boiler", "electric"]
 OfficeStatusLiteral = Literal["ok", "warning", "critical"]
@@ -97,6 +99,7 @@ class OfficeCreate(BaseModel):
     manager_name: str | None = Field(default=None, max_length=255)
     engineer_name: str | None = Field(default=None, max_length=255)
     custom_fields: dict[str, Any] = Field(default_factory=dict)
+    initial_meters: list[MeterCreate] = Field(default_factory=list)
 
 
 class OfficeUpdate(BaseModel):

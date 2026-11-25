@@ -83,16 +83,17 @@ def create_office_meter(
     office_id: int,
     payload: MeterCreate,
     request: Request,
-    current_user: User = Depends(require_roles("ops", "admin")),
+    current_user: User = Depends(require_roles("ops", "regional", "admin")),
     db: Session = Depends(get_db),
 ) -> MeterOut:
-    """Register a new utility meter at a post office (ops or admin)."""
+    """Register a new utility meter at a post office (ops, regional in own region, or admin)."""
     office = db.get(PostOffice, office_id)
     if office is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Отделение не найдено",
         )
+    verify_office_scope(current_user, office)
 
     meter = Meter(
         post_office_id=office_id,

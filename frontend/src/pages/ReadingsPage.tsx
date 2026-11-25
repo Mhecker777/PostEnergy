@@ -936,17 +936,63 @@ export function ReadingsPage() {
                     />
 
                     {ocrResult ? (
-                      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-900">
-                        <Sparkles className="h-4 w-4 text-indigo-600" strokeWidth={1.75} />
-                        <span>
-                          Распознано: <strong>{formatNum(ocrResult.recognized_value, 3)}</strong>
-                        </span>
-                        <Badge variant="ai">
-                          Точность OCR: {Math.round(ocrResult.confidence * 100)}%
-                        </Badge>
-                        <Badge variant="neutral">
-                          {ocrResult.mode === "llm" ? "ИИ-модель" : "Автономный OCR"}
-                        </Badge>
+                      <div className="space-y-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-900">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Sparkles className="h-4 w-4 text-indigo-600" strokeWidth={1.75} />
+                          <span>
+                            Распознано: <strong>{formatNum(ocrResult.recognized_value, 3)}</strong>
+                          </span>
+                          <Badge variant="ai">
+                            Точность OCR: {Math.round(ocrResult.confidence * 100)}%
+                          </Badge>
+                          <Badge variant="neutral">
+                            {ocrResult.mode === "llm" ? "ИИ-модель" : "Автономный OCR"}
+                          </Badge>
+                        </div>
+
+                        {ocrResult.meters && ocrResult.meters.length > 0 ? (
+                          <div className="flex flex-wrap items-center gap-1.5 border-t border-indigo-200/70 pt-2">
+                            <span className="text-[11px] font-medium text-indigo-800">
+                              {ocrResult.meters.length > 1
+                                ? "На фото несколько счётчиков — выберите нужный:"
+                                : "Обнаруженный прибор:"}
+                            </span>
+                            {ocrResult.meters.map((item, idx) => {
+                              const isSelectedVal =
+                                valueInput === String(item.recognized_value);
+                              return (
+                                <button
+                                  key={`${item.label}-${idx}`}
+                                  type="button"
+                                  onClick={() => {
+                                    setValueInput(String(item.recognized_value));
+                                    setOcrResult((prev) =>
+                                      prev
+                                        ? {
+                                            ...prev,
+                                            recognized_value: item.recognized_value,
+                                            confidence: item.confidence,
+                                            raw_text: item.raw_text,
+                                          }
+                                        : prev,
+                                    );
+                                  }}
+                                  className={cn(
+                                    "rounded-md border px-2 py-1 text-[11px] font-medium transition-colors",
+                                    isSelectedVal
+                                      ? "border-indigo-700 bg-indigo-700 text-white"
+                                      : "border-indigo-200 bg-white text-indigo-800 hover:bg-indigo-100",
+                                  )}
+                                >
+                                  {item.label}:{" "}
+                                  <strong className="tabular-nums">
+                                    {formatNum(item.recognized_value, 3)}
+                                  </strong>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : null}
                       </div>
                     ) : null}
 

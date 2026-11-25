@@ -239,6 +239,81 @@ describe("Readings calculations and 409 POSSIBLE_TYPO handling", () => {
       await screen.findByText(/Последняя отправка принята/i),
     ).toBeInTheDocument();
   });
+
+  it("displays selectable meter chips when OCR detects two water meters on a photo", async () => {
+    vi.mocked(readingsApi.fetchOfficesForSelect).mockResolvedValue([
+      {
+        id: 1,
+        postal_code: "101000",
+        name: "Главпочтамт Москва",
+        region_id: 1,
+        region_name: "Москва",
+        address: "Мясницкая ул., 26",
+        efficiency_class: "D",
+        status: "critical",
+      },
+    ]);
+    vi.mocked(readingsApi.fetchOfficeMetersList).mockResolvedValue([
+      {
+        id: 12,
+        post_office_id: 1,
+        resource_type: "water",
+        serial_number: "WT-101000-02",
+        unit: "м³",
+        installed_at: "2023-03-01",
+        verification_interval_months: 48,
+        next_verification_date: "2028-06-15",
+        is_active: true,
+        last_reading_value: 100,
+        last_reading_date: "2026-10-24",
+        days_to_verification: 560,
+        verification_status: "ok",
+      },
+    ]);
+    vi.mocked(readingsApi.fetchReadingsList).mockResolvedValue({
+      items: [],
+      total: 0,
+    });
+    vi.mocked(readingsApi.ocrMeterPhoto).mockResolvedValue({
+      recognized_value: 142.5,
+      confidence: 0.98,
+      raw_text: "00142.5",
+      mode: "llm",
+      meters: [
+        {
+          label: "Холодная вода",
+          resource_type: "water",
+          recognized_value: 142.5,
+          confidence: 0.98,
+          raw_text: "00142.5",
+        },
+        {
+          label: "Горячая вода",
+          resource_type: "water",
+          recognized_value: 89.3,
+          confidence: 0.97,
+          raw_text: "00089.3",
+        },
+      ],
+    });
+
+    const { container } = renderWithProviders(<ReadingsPage />);
+    await screen.findByLabelText(/Текущее показание/i);
+
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File([new Uint8Array([137, 80, 78, 71])], "meters.png", {
+      type: "image/png",
+    });
+    fireEvent.change(fileInput, { target: { files: [file] } });
+
+    const hotBtn = await screen.findByRole("button", {
+      name: /Горячая вода/i,
+    });
+    expect(screen.getByLabelText(/Текущее показание/i)).toHaveValue("142.5");
+
+    fireEvent.click(hotBtn);
+    expect(screen.getByLabelText(/Текущее показание/i)).toHaveValue("89.3");
+  });
 });
 
 describe("MyOfficePage mobile layout (390px) and task workflows", () => {

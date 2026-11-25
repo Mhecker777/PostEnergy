@@ -348,6 +348,47 @@ def test_ocr_photo_with_mock_and_fallback(
     assert ocr_data["confidence"] == 0.92
     assert ocr_data["raw_text"] == "015420.5"
 
+    # 3. Multi-meter photo (cold + hot water) and reasoning_content fallback
+    class DualMeterOcrClient:
+        def __init__(self, timeout: float = 30.0) -> None:
+            pass
+
+        def __enter__(self) -> "DualMeterOcrClient":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+        def post(self, url: str, headers: dict[str, str], json: dict[str, object]) -> httpx.Response:
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {
+                            "message": {
+                                "content": "",
+                                "reasoning_content": '{"recognized_value": 142.5, "confidence": 0.96, "raw_text": "00142.5", "meters": [{"label": "Холодная вода", "resource_type": "water", "recognized_value": 142.5, "confidence": 0.96, "raw_text": "00142.5"}, {"label": "Горячая вода", "resource_type": "water", "recognized_value": 89.3, "confidence": 0.95, "raw_text": "00089.3"}]}',
+                            }
+                        }
+                    ]
+                },
+                request=httpx.Request("POST", url),
+            )
+
+    monkeypatch.setattr(httpx, "Client", DualMeterOcrClient)
+    dual_resp = client.post(
+        "/api/v1/readings/ocr-photo",
+        headers=staff_h,
+        files={"file": ("dual_water.png", png_bytes, "image/png")},
+    )
+    assert dual_resp.status_code == 200
+    dual_data = dual_resp.json()
+    assert dual_data["recognized_value"] == 142.5
+    assert len(dual_data["meters"]) == 2
+    assert dual_data["meters"][0]["label"] == "Холодная вода"
+    assert dual_data["meters"][1]["label"] == "Горячая вода"
+    assert dual_data["meters"][1]["recognized_value"] == 89.3
+
 
 def test_ai_chat_rate_limit_20_per_minute(
     seeded_db: Session, monkeypatch: pytest.MonkeyPatch

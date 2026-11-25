@@ -423,3 +423,116 @@ def test_map_offices_slice_and_only_problems_filter(db_session: Session) -> None
     assert len(p_data["offices"]) == 1
     assert p_data["offices"][0]["postal_code"] == "101000"
     assert p_data["summary"]["total"] == 2
+
+
+def test_create_office_with_initial_meters_and_staff_credentials(
+    db_session: Session,
+) -> None:
+    client = TestClient(app)
+    admin_h = _headers(db_session, "admin")
+    manager_h = _headers(db_session, "manager")
+    msk = db_session.scalar(select(Region).where(Region.code == "MSK"))
+    assert msk is not None
+
+    # Create office with full settings and 2 initial meters
+    created_resp = client.post(
+        "/api/v1/offices",
+        headers=admin_h,
+        json={
+            "postal_code": "109123",
+            "name": "ОПС №109123 Новое",
+            "region_id": msk.id,
+            "office_type_code": "urban",
+            "address": "г. Москва, Волгоградский пр., 10",
+            "lat": 55.725,
+            "lon": 37.685,
+            "area_m2": 120.0,
+            "floors": 2,
+            "work_schedule": "Пн-Вс 08:00-20:00",
+            "monthly_visitors": 5100,
+            "heating_type": "central",
+            "manager_name": "Смирнова А.А.",
+            "engineer_name": "Волков П.И.",
+            "custom_fields": {"has_led": True},
+            "initial_meters": [
+                {
+                    "resource_type": "electricity",
+                    "serial_number": "EL-109123-01",
+                    "unit": "кВт·ч",
+                    "installed_at": "2026-11-25",
+                    "verification_interval_months": 72,
+                    "next_verification_date": "2028-06-15",
+                },
+                {
+                    "resource_type": "water",
+                    "serial_number": "WA-109123-02",
+                    "unit": "м³",
+                    "installed_at": "2026-11-25",
+                    "verification_interval_months": 48,
+                    "next_verification_date": "2028-06-15",
+                },
+            ],
+        },
+    )
+    assert created_resp.status_code == 201
+    created = created_resp.json()
+    assert created["manager_name"] == "Смирнова А.А."
+    assert created["engineer_name"] == "Волков П.И."
+    assert len(created["meters"]) == 2
+
+    new_office_id = created["id"]
+
+    # Create manager and staff credentials for the new office
+    mgr_cred = client.post(
+        f"/api/v1/offices/{new_office_id}/staff",
+        headers=admin_h,
+        json={"full_name": "Смирнова А.А.", "role": "manager"},
+    )
+    assert mgr_cred.status_code == 201
+    mgr_data = mgr_cred.json()
+    assert mgr_data["email"].startswith("manager.109123@")
+    assert len(mgr_data["password"]) >= 6
+
+    # Manager can actually log in with the returned email & password
+    login_mgr = client.post(
+        "/api/v1/auth/login",
+        json={"email": mgr_data["email"], "password": mgr_data["password"]},
+    )
+    assert login_mgr.status_code == 200
+    assert login_mgr.json()["user"]["post_office_id"] == new_office_id
+
+    # Existing manager of office 101000 cannot create another manager (only staff)
+    office_101000 = db_session.scalar(
+        select(PostOffice).where(PostOffice.postal_code == "101000")
+    )
+    assert office_101000 is not None
+    denied_mgr = client.post(
+        f"/api/v1/offices/{office_101000.id}/staff",
+        headers=manager_h,
+        json={"full_name": "Другой Руководитель", "role": "manager"},
+    )
+    assert denied_mgr.status_code == 403
+
+    # List staff returns demo_password for demo users on 101000
+    staff_101 = client.get(
+        f"/api/v1/offices/{office_101000.id}/staff",
+        headers=admin_h,
+    )
+    assert staff_101.status_code == 200
+    assert any(u["demo_password"] == "demo1234" for u in staff_101.json())
+
+    # Reset password for newly created manager issues working new password
+    reset_resp = client.post(
+        f"/api/v1/offices/{new_office_id}/staff/{mgr_data['user']['id']}/reset-password",
+        headers=admin_h,
+        json={},
+    )
+    assert reset_resp.status_code == 200
+    new_pw = reset_resp.json()["password"]
+    assert (
+        client.post(
+            "/api/v1/auth/login",
+            json={"email": mgr_data["email"], "password": new_pw},
+        ).status_code
+        == 200
+    )

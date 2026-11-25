@@ -100,6 +100,40 @@ export interface OfficeListResponse {
   total: number;
 }
 
+export interface MeterCreatePayload {
+  resource_type: "electricity" | "heat" | "water" | "gas";
+  serial_number: string;
+  unit: string;
+  installed_at: string;
+  verification_interval_months: number;
+  next_verification_date: string;
+}
+
+export interface OfficeStaffOut {
+  id: number;
+  email: string;
+  full_name: string;
+  role: "staff" | "manager" | "ops" | "regional" | "admin";
+  region_id: number | null;
+  post_office_id: number | null;
+  is_demo: boolean;
+  demo_password: string | null;
+  created_at: string;
+}
+
+export interface OfficeStaffCreatePayload {
+  full_name: string;
+  role: "staff" | "manager";
+  email?: string;
+  password?: string;
+}
+
+export interface OfficeStaffCredentialsOut {
+  user: OfficeStaffOut;
+  email: string;
+  password: string;
+}
+
 export interface OfficeCreatePayload {
   postal_code: string;
   name: string;
@@ -116,11 +150,20 @@ export interface OfficeCreatePayload {
   manager_name?: string | null;
   engineer_name?: string | null;
   custom_fields: Record<string, CustomFieldValue>;
+  initial_meters?: MeterCreatePayload[];
 }
 
 export interface OfficeUpdatePayload {
   name?: string;
+  office_type_code?: string;
+  address?: string;
+  lat?: number;
+  lon?: number;
+  area_m2?: number;
+  floors?: number;
   work_schedule?: string;
+  monthly_visitors?: number;
+  heating_type?: "central" | "gas_boiler" | "electric";
   manager_name?: string | null;
   engineer_name?: string | null;
   custom_fields?: Record<string, CustomFieldValue>;

@@ -12,6 +12,8 @@ from app.core.config import settings
 
 LLM_TIMEOUT_SECONDS = 15.0
 LLM_MAX_TOKENS = 2000
+OCR_VISION_TIMEOUT_SECONDS = 30.0
+OCR_MAX_TOKENS = 1500
 
 
 @dataclass(frozen=True)
@@ -23,6 +25,17 @@ class LLMChatResult:
 
 
 @dataclass(frozen=True)
+class DetectedMeterResult:
+    """Single meter reading detected on a photo (e.g. cold or hot water)."""
+
+    label: str
+    resource_type: str
+    recognized_value: float
+    confidence: float
+    raw_text: str
+
+
+@dataclass(frozen=True)
 class OcrResult:
     """Result returned by an LLMProvider vision OCR call."""
 
@@ -30,6 +43,7 @@ class OcrResult:
     confidence: float
     raw_text: str
     mode: str  # "llm" | "fallback"
+    meters: tuple[DetectedMeterResult, ...] = ()
 
 
 class LLMProvider(ABC):
@@ -254,11 +268,15 @@ class PlusVibeProvider(LLMProvider):
 
         url = f"{settings.PLUSVIBE_BASE_URL.rstrip('/')}/chat/completions"
         prompt = (
-            "Прочитай текущие показания со шкалы прибора учёта на фото. "
-            'Ответь строго JSON вида {"recognized_value": 15420.5, "confidence": 0.92, "raw_text": "015420.5"}.'
+            "Прочитай текущие показания со шкалы прибора учёта на фото (учитывай целую часть и дробную после запятой/красные цифры). "
+            "Если на фото два счётчика (например, синий — холодная вода, красный — горячая вода), "
+            "распознай оба и верни их в массиве meters, а основное показание укажи в recognized_value. "
+            'Ответь строго JSON без markdown вида: '
+            '{"recognized_value": 154.25, "confidence": 0.92, "raw_text": "00154.25", '
+            '"meters": [{"label": "Холодная вода", "resource_type": "water", "recognized_value": 154.25, "confidence": 0.92, "raw_text": "00154.25"}]}.'
         )
         try:
-            with httpx.Client(timeout=LLM_TIMEOUT_SECONDS) as client:
+            with httpx.Client(timeout=OCR_VISION_TIMEOUT_SECONDS) as client:
                 resp = client.post(
                     url,
                     headers={
@@ -267,7 +285,7 @@ class PlusVibeProvider(LLMProvider):
                     },
                     json={
                         "model": settings.AI_MODEL,
-                        "max_tokens": 200,
+                        "max_tokens": OCR_MAX_TOKENS,
                         "temperature": 0.0,
                         "messages": [
                             {
@@ -286,8 +304,14 @@ class PlusVibeProvider(LLMProvider):
                     },
                 )
                 resp.raise_for_status()
-                raw_content = resp.json()["choices"][0]["message"]["content"]
-                return _parse_ocr_json(raw_content)
+                message = resp.json()["choices"][0]["message"]
+                raw_content = str(message.get("content") or "").strip()
+                if raw_content:
+                    return _parse_ocr_json(raw_content)
+                reasoning_content = str(message.get("reasoning_content") or "").strip()
+                if reasoning_content:
+                    return _parse_ocr_json(reasoning_content)
+                raise ValueError("Empty OCR vision response")
         except Exception:
             return self._fallback.recognize_meter_image(image_base64, mime_type)
 
@@ -378,14 +402,46 @@ def _parse_ocr_json(raw_content: str) -> OcrResult:
     json_match = re.search(r"\{.*\}", cleaned, re.DOTALL)
     if json_match:
         data = json.loads(json_match.group(0))
+        parsed_meters: list[DetectedMeterResult] = []
+        raw_meters = data.get("meters")
+        if isinstance(raw_meters, list):
+            for idx, item in enumerate(raw_meters, start=1):
+                if not isinstance(item, dict):
+                    continue
+                try:
+                    m_val = float(str(item.get("recognized_value", 0)).replace(",", "."))
+                except (TypeError, ValueError):
+                    continue
+                if m_val <= 0:
+                    continue
+                try:
+                    m_conf = float(item.get("confidence", 0.85))
+                except (TypeError, ValueError):
+                    m_conf = 0.85
+                parsed_meters.append(
+                    DetectedMeterResult(
+                        label=str(item.get("label") or f"Счётчик #{idx}"),
+                        resource_type=str(item.get("resource_type") or "water"),
+                        recognized_value=round(m_val, 3),
+                        confidence=max(0.0, min(1.0, m_conf)),
+                        raw_text=str(item.get("raw_text") or str(m_val)),
+                    )
+                )
+
         val = float(str(data.get("recognized_value", 0)).replace(",", "."))
         conf = float(data.get("confidence", 0.85))
-        raw_text = str(data.get("raw_text", str(val)))
+        raw_text = str(data.get("raw_text") or str(val))
+        if val <= 0 and parsed_meters:
+            val = parsed_meters[0].recognized_value
+            conf = max(conf, parsed_meters[0].confidence)
+            raw_text = parsed_meters[0].raw_text
+
         return OcrResult(
             recognized_value=round(val, 3),
             confidence=max(0.0, min(1.0, conf)),
             raw_text=raw_text,
             mode="llm",
+            meters=tuple(parsed_meters),
         )
     num_match = re.search(r"\d+(?:[.,]\d+)?", cleaned)
     if not num_match:

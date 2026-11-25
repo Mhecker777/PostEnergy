@@ -1,4 +1,5 @@
 from pathlib import Path
+import secrets
 from uuid import uuid4
 
 from fastapi import (
@@ -16,11 +17,22 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.audit import write_audit_log
 from app.core.config import settings
-from app.core.security import get_current_user, require_roles, verify_office_scope
+from app.core.security import (
+    get_current_user,
+    hash_password,
+    require_roles,
+    verify_office_scope,
+)
 from app.db.models.geo import Region
-from app.db.models.office import PostOffice
+from app.db.models.office import Meter, PostOffice
 from app.db.models.user import User
 from app.db.session import get_db
+from app.schemas.auth import (
+    OfficeStaffCreate,
+    OfficeStaffCredentialsOut,
+    OfficeStaffOut,
+    OfficeStaffResetPassword,
+)
 from app.schemas.office import (
     EquipmentShortOut,
     MeterShortOut,
@@ -248,6 +260,22 @@ def create_office(
     db.add(office)
     db.flush()
 
+    for meter_in in payload.initial_meters:
+        db.add(
+            Meter(
+                post_office_id=office.id,
+                resource_type=meter_in.resource_type,
+                serial_number=meter_in.serial_number.strip(),
+                unit=meter_in.unit.strip(),
+                installed_at=meter_in.installed_at,
+                verification_interval_months=meter_in.verification_interval_months,
+                next_verification_date=meter_in.next_verification_date,
+                is_active=True,
+            )
+        )
+    if payload.initial_meters:
+        db.flush()
+
     write_audit_log(
         db=db,
         user=current_user,
@@ -437,3 +465,194 @@ async def upload_office_photo(
     )
     db.commit()
     return OfficePhotoUploadResponse(url=url, photos=updated_photos)
+
+
+def _serialize_office_staff(user: User) -> OfficeStaffOut:
+    demo_pw = "demo1234" if (user.is_demo and settings.DEMO_MODE) else None
+    return OfficeStaffOut(
+        id=user.id,
+        email=user.email,
+        full_name=user.full_name,
+        role=user.role,  # type: ignore[arg-type]
+        region_id=user.region_id,
+        post_office_id=user.post_office_id,
+        is_demo=user.is_demo,
+        demo_password=demo_pw,
+        created_at=user.created_at,
+    )
+
+
+def _generate_staff_email(db: Session, role: str, postal_code: str) -> str:
+    prefix = "manager" if role == "manager" else "staff"
+    clean_code = "".join(ch for ch in postal_code if ch.isalnum()) or "ops"
+    candidate = f"{prefix}.{clean_code}@post-energy.ru"
+    if db.scalar(select(User.id).where(User.email == candidate)) is None:
+        return candidate
+    idx = 2
+    while True:
+        numbered = f"{prefix}.{clean_code}.{idx}@post-energy.ru"
+        if db.scalar(select(User.id).where(User.email == numbered)) is None:
+            return numbered
+        idx += 1
+
+
+@router.get(
+    "/{office_id}/staff",
+    response_model=list[OfficeStaffOut],
+    summary="Сотрудники и управляющие отделения",
+)
+def list_office_staff(
+    office_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[OfficeStaffOut]:
+    """List user accounts assigned to a post office within RBAC scope."""
+    office = db.get(PostOffice, office_id)
+    if office is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Отделение не найдено",
+        )
+    verify_office_scope(current_user, office)
+    users = db.scalars(
+        select(User)
+        .where(User.post_office_id == office_id)
+        .order_by(User.role.asc(), User.id.asc())
+    ).all()
+    return [_serialize_office_staff(u) for u in users]
+
+
+@router.post(
+    "/{office_id}/staff",
+    response_model=OfficeStaffCredentialsOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Создать учётную запись сотрудника или управляющего ОПС",
+)
+def create_office_staff(
+    office_id: int,
+    payload: OfficeStaffCreate,
+    request: Request,
+    current_user: User = Depends(require_roles("manager", "ops", "regional", "admin")),
+    db: Session = Depends(get_db),
+) -> OfficeStaffCredentialsOut:
+    """Create a staff or manager account bound to a post office and return credentials."""
+    office = db.get(PostOffice, office_id)
+    if office is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Отделение не найдено",
+        )
+    verify_office_scope(current_user, office)
+
+    if current_user.role == "manager" and payload.role != "staff":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Руководитель ОПС может создавать только учётные записи сотрудников (staff)",
+        )
+
+    raw_email = (payload.email or "").strip().lower()
+    email = raw_email if raw_email else _generate_staff_email(db, payload.role, office.postal_code)
+    if "@" not in email or len(email) < 5:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Укажите корректный email для входа",
+        )
+    if db.scalar(select(User.id).where(User.email == email)) is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Пользователь с логином {email} уже существует",
+        )
+
+    plain_password = (payload.password or "").strip() or f"Post{secrets.randbelow(900000) + 100000}"
+    new_user = User(
+        email=email,
+        password_hash=hash_password(plain_password),
+        full_name=payload.full_name.strip(),
+        role=payload.role,
+        region_id=office.region_id,
+        post_office_id=office.id,
+        is_demo=False,
+    )
+    db.add(new_user)
+    db.flush()
+
+    if payload.role == "manager" and not office.manager_name:
+        office.manager_name = new_user.full_name
+
+    write_audit_log(
+        db=db,
+        user=current_user,
+        action="create",
+        entity_type="user",
+        entity_id=new_user.id,
+        old_data=None,
+        new_data={
+            "email": new_user.email,
+            "role": new_user.role,
+            "post_office_id": office.id,
+        },
+        ip=request.client.host if request.client else None,
+    )
+    db.commit()
+    db.refresh(new_user)
+    return OfficeStaffCredentialsOut(
+        user=_serialize_office_staff(new_user),
+        email=new_user.email,
+        password=plain_password,
+    )
+
+
+@router.post(
+    "/{office_id}/staff/{user_id}/reset-password",
+    response_model=OfficeStaffCredentialsOut,
+    summary="Сбросить и показать пароль сотрудника или управляющего ОПС",
+)
+def reset_office_staff_password(
+    office_id: int,
+    user_id: int,
+    payload: OfficeStaffResetPassword,
+    request: Request,
+    current_user: User = Depends(require_roles("manager", "ops", "regional", "admin")),
+    db: Session = Depends(get_db),
+) -> OfficeStaffCredentialsOut:
+    """Reset password for an office employee/manager and return the new credentials."""
+    office = db.get(PostOffice, office_id)
+    if office is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Отделение не найдено",
+        )
+    verify_office_scope(current_user, office)
+
+    target_user = db.get(User, user_id)
+    if target_user is None or target_user.post_office_id != office.id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Сотрудник этого отделения не найден",
+        )
+    if current_user.role == "manager" and target_user.role != "staff":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Руководитель ОПС может сбрасывать пароль только сотрудникам (staff)",
+        )
+
+    plain_password = (payload.password or "").strip() or f"Post{secrets.randbelow(900000) + 100000}"
+    target_user.password_hash = hash_password(plain_password)
+
+    write_audit_log(
+        db=db,
+        user=current_user,
+        action="update",
+        entity_type="user",
+        entity_id=target_user.id,
+        old_data={"password_reset": False},
+        new_data={"password_reset": True, "email": target_user.email},
+        ip=request.client.host if request.client else None,
+    )
+    db.commit()
+    db.refresh(target_user)
+    return OfficeStaffCredentialsOut(
+        user=_serialize_office_staff(target_user),
+        email=target_user.email,
+        password=plain_password,
+    )

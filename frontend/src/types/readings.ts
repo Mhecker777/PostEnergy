@@ -130,11 +130,20 @@ export interface PossibleTypoDetail {
   avg_6m: number | null;
 }
 
+export interface OcrDetectedMeter {
+  label: string;
+  resource_type: string;
+  recognized_value: number;
+  confidence: number;
+  raw_text: string;
+}
+
 export interface OcrPhotoResponse {
   recognized_value: number;
   confidence: number;
   raw_text: string;
   mode: "llm" | "fallback";
+  meters?: OcrDetectedMeter[];
 }
 
 export interface ImportPreviewValidRow {

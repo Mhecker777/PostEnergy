@@ -1,10 +1,14 @@
 import { apiClient, getAccessToken } from "@/api/client";
 import { emitToast } from "@/components/ui/toast";
 import type {
+  MeterCreatePayload,
   MeterOut,
   OfficeCreatePayload,
   OfficeDetail,
   OfficeListResponse,
+  OfficeStaffCreatePayload,
+  OfficeStaffCredentialsOut,
+  OfficeStaffOut,
   OfficeUpdatePayload,
   RegionSummary,
 } from "@/types/domain";
@@ -91,6 +95,40 @@ export async function uploadOfficePhoto(
 
 export async function fetchOfficeMeters(officeId: number): Promise<MeterOut[]> {
   return apiClient.get<MeterOut[]>(`/offices/${officeId}/meters`);
+}
+
+export async function createOfficeMeter(
+  officeId: number,
+  payload: MeterCreatePayload,
+): Promise<MeterOut> {
+  return apiClient.post<MeterOut>(`/offices/${officeId}/meters`, payload);
+}
+
+export async function fetchOfficeStaff(
+  officeId: number,
+): Promise<OfficeStaffOut[]> {
+  return apiClient.get<OfficeStaffOut[]>(`/offices/${officeId}/staff`);
+}
+
+export async function createOfficeStaff(
+  officeId: number,
+  payload: OfficeStaffCreatePayload,
+): Promise<OfficeStaffCredentialsOut> {
+  return apiClient.post<OfficeStaffCredentialsOut>(
+    `/offices/${officeId}/staff`,
+    payload,
+  );
+}
+
+export async function resetOfficeStaffPassword(
+  officeId: number,
+  userId: number,
+  password?: string,
+): Promise<OfficeStaffCredentialsOut> {
+  return apiClient.post<OfficeStaffCredentialsOut>(
+    `/offices/${officeId}/staff/${userId}/reset-password`,
+    password ? { password } : {},
+  );
 }
 
 export async function downloadOfficesXlsx(
