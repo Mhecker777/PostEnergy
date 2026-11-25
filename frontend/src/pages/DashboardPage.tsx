@@ -17,6 +17,7 @@ import { EChartBox } from "@/components/charts/EChartBox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { GlossaryTooltip } from "@/components/ui/GlossaryTooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAI } from "@/context/AIContext";
 import { formatNum, formatOfficeName, formatPeriod, formatRub } from "@/lib/format";
@@ -198,8 +199,9 @@ export function DashboardPage() {
           <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
             Сводный дашборд сети ОПС
           </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Отчётный период: {formatPeriod(period)} · контроль 261-ФЗ и ИСО 50001
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500">
+            <span>Отчётный период: {formatPeriod(period)} · контроль 261-ФЗ и ИСО 50001 (EnPI)</span>
+            <GlossaryTooltip term="enpi" />
           </p>
         </div>
 
@@ -220,15 +222,18 @@ export function DashboardPage() {
             ))}
           </select>
 
-          <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">
-            <input
-              type="checkbox"
-              checked={normalizeGsop}
-              onChange={(e) => setNormalizeGsop(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
-            />
-            <span>Нормализация по ГСОП</span>
-          </label>
+          <div className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            <label className="inline-flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={normalizeGsop}
+                onChange={(e) => setNormalizeGsop(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+              />
+              <span>Нормализация по ГСОП</span>
+            </label>
+            <GlossaryTooltip term="gsop" />
+          </div>
 
           <Button
             type="button"
@@ -301,7 +306,10 @@ export function DashboardPage() {
           </Card>
 
           <Card className="p-5">
-            <p className="text-xs font-medium text-slate-500">Аномалии и риски</p>
+            <div className="flex items-center gap-1.5">
+              <p className="text-xs font-medium text-slate-500">Аномалии и риски</p>
+              <GlossaryTooltip term="risk_1_5" />
+            </div>
             <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900">
               {kpis.open_anomalies}
             </p>
@@ -418,6 +426,7 @@ export function DashboardPage() {
             <div className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 text-emerald-600" strokeWidth={1.75} />
               <CardTitle>Топ-5 зелёных ОПС</CardTitle>
+              <GlossaryTooltip term="efficiency_class" />
             </div>
             <Button
               type="button"

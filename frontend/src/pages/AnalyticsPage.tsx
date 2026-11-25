@@ -5,6 +5,7 @@ import {
   ArrowDownUp,
   CheckCircle2,
   Download,
+  Loader2,
   ShieldAlert,
   SlidersHorizontal,
   Sparkles,
@@ -28,6 +29,7 @@ import { EChartBox } from "@/components/charts/EChartBox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { GlossaryTooltip } from "@/components/ui/GlossaryTooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { useAI } from "@/context/AIContext";
@@ -172,6 +174,7 @@ export function AnalyticsPage() {
     React.useState<WhatIfMeasures>(DEFAULT_MEASURES);
   const [simResult, setSimResult] = React.useState<WhatIfResponse | null>(null);
   const [simLoading, setSimLoading] = React.useState<boolean>(false);
+  const simRequestSeqRef = React.useRef<number>(0);
 
   // Load regions & offices once
   React.useEffect(() => {
@@ -248,17 +251,27 @@ export function AnalyticsPage() {
       return;
     }
 
+    const requestSeq = ++simRequestSeqRef.current;
+    setSimLoading(true);
+
     const timer = window.setTimeout(() => {
-      setSimLoading(true);
       simulateWhatIf({
         scope,
         region_id: scope === "region" ? simRegionId : null,
         post_office_id: scope === "office" ? simOfficeId : null,
         measures,
       })
-        .then(setSimResult)
+        .then((res) => {
+          if (requestSeq === simRequestSeqRef.current) {
+            setSimResult(res);
+          }
+        })
         .catch(() => {})
-        .finally(() => setSimLoading(false));
+        .finally(() => {
+          if (requestSeq === simRequestSeqRef.current) {
+            setSimLoading(false);
+          }
+        });
     }, 180);
 
     return () => window.clearTimeout(timer);
@@ -459,8 +472,11 @@ export function AnalyticsPage() {
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
             Аналитика, рекомендации и «Что если»
           </h1>
-          <p className="mt-0.5 text-sm text-slate-500">
-            Сравнение отделений по EnPI (ИСО 50001), реестр мер 261-ФЗ и моделирование экономии.
+          <p className="mt-0.5 flex items-center gap-1.5 text-sm text-slate-500">
+            <span>
+              Сравнение отделений по EnPI (ИСО 50001), реестр мер 261-ФЗ и моделирование экономии.
+            </span>
+            <GlossaryTooltip term="enpi" />
           </p>
         </div>
 
@@ -566,7 +582,12 @@ export function AnalyticsPage() {
                   <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium uppercase text-slate-500">
                     <tr>
                       <th className="px-4 py-3">ОПС</th>
-                      <th className="whitespace-nowrap px-4 py-3">Класс</th>
+                      <th className="whitespace-nowrap px-4 py-3">
+                        <span className="inline-flex items-center gap-1">
+                          <span>Класс</span>
+                          <GlossaryTooltip term="efficiency_class" />
+                        </span>
+                      </th>
                       <th className="whitespace-nowrap px-4 py-3 text-right">
                         <button
                           type="button"
@@ -577,13 +598,16 @@ export function AnalyticsPage() {
                         </button>
                       </th>
                       <th className="whitespace-nowrap px-4 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleSortClick("heat_per_m2_gsop")}
-                          className="inline-flex items-center gap-1 hover:text-slate-900"
-                        >
-                          Гкал/(м²·ГСОП) <ArrowDownUp className="h-3 w-3" />
-                        </button>
+                        <span className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleSortClick("heat_per_m2_gsop")}
+                            className="inline-flex items-center gap-1 hover:text-slate-900"
+                          >
+                            Гкал/(м²·ГСОП) <ArrowDownUp className="h-3 w-3" />
+                          </button>
+                          <GlossaryTooltip term="gsop" />
+                        </span>
                       </th>
                       <th className="whitespace-nowrap px-4 py-3 text-right">
                         <button
@@ -834,9 +858,12 @@ export function AnalyticsPage() {
               {/* Аномалии */}
               <Card>
                 <CardHeader>
-                  <CardTitle>
-                    Выявленные аномалии сети ({anomalies.length})
-                  </CardTitle>
+                  <div className="flex items-center gap-2">
+                    <CardTitle>
+                      Выявленные аномалии сети ({anomalies.length})
+                    </CardTitle>
+                    <GlossaryTooltip term="risk_1_5" />
+                  </div>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {anomalies.length === 0 ? (
@@ -1119,7 +1146,18 @@ export function AnalyticsPage() {
             <div className="space-y-4 lg:sticky lg:top-20">
               <Card data-testid="what-if-summary-card">
                 <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
-                  <CardTitle>Прогноз экономического эффекта</CardTitle>
+                  <div className="flex items-center gap-2">
+                    <CardTitle>Прогноз экономического эффекта</CardTitle>
+                    {simLoading ? (
+                      <span
+                        data-testid="what-if-loading-indicator"
+                        className="inline-flex items-center gap-1 text-xs font-normal text-slate-500"
+                      >
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" />
+                        <span>Пересчёт...</span>
+                      </span>
+                    ) : null}
+                  </div>
                   <Button
                     type="button"
                     size="sm"
@@ -1142,7 +1180,13 @@ export function AnalyticsPage() {
                       <Skeleton className="h-24 w-full" />
                     </div>
                   ) : simResult ? (
-                    <>
+                    <div
+                      data-testid="what-if-results"
+                      className={cn(
+                        "space-y-4 transition-opacity duration-200",
+                        simLoading ? "opacity-50" : "opacity-100",
+                      )}
+                    >
                       <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
                         <p className="text-xs font-medium text-emerald-800">
                           Годовая экономия бюджета
@@ -1209,7 +1253,7 @@ export function AnalyticsPage() {
                         </p>
                         <EChartBox option={whatIfChartOption} className="h-60" />
                       </div>
-                    </>
+                    </div>
                   ) : null}
                 </CardContent>
               </Card>

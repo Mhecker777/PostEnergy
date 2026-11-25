@@ -80,10 +80,10 @@ function getDefaultQuickPrompts(ctx: ScreenContext): string[] {
 }
 
 function renderInlineMarkdown(text: string): React.ReactNode[] {
-  // Безопасный разбор **жирного текста**, `инлайн-кода` и _курсива_ без HTML-инъекций
+  // Безопасный разбор **жирного текста**, `инлайн-кода`, *курсива* и _курсива_ без HTML-инъекций
   const parts: React.ReactNode[] = [];
   const tokenRegex =
-    /(\*\*[^*]+\*\*|`[^`]+`|(?<![\p{L}\p{N}_])_[^_\n]+?_(?![\p{L}\p{N}_]))/gu;
+    /(\*\*[^*]+\*\*|`[^`]+`|(?<!\*)\*(?!\*)[^*\n]+?(?<!\*)\*(?!\*)|(?<![\p{L}\p{N}_])_[^_\n]+?_(?![\p{L}\p{N}_]))/gu;
   let lastIdx = 0;
   let match: RegExpExecArray | null = tokenRegex.exec(text);
   let keyIdx = 0;
@@ -108,7 +108,10 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
           {token.slice(1, -1)}
         </code>,
       );
-    } else if (token.startsWith("_") && token.endsWith("_")) {
+    } else if (
+      (token.startsWith("_") && token.endsWith("_")) ||
+      (token.startsWith("*") && token.endsWith("*") && !token.startsWith("**"))
+    ) {
       parts.push(
         <em key={`i-${keyIdx++}`} className="italic text-slate-600">
           {token.slice(1, -1)}

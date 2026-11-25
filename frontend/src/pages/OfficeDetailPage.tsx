@@ -28,6 +28,7 @@ import { DynamicFieldsRenderer } from "@/components/dynamic/DynamicFieldsRendere
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { GlossaryTooltip } from "@/components/ui/GlossaryTooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { useAI } from "@/context/AIContext";
@@ -357,15 +358,18 @@ export function OfficeDetailPage() {
                 <span className="text-xs font-semibold text-slate-500">
                   Индекс {office.postal_code} · {office.region_name}
                 </span>
-                <span
-                  className={cn(
-                    "rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                    EFFICIENCY_CLASS_BADGE_CLASSES[
-                      office.efficiency_class as EfficiencyClass
-                    ] ?? "border border-slate-200 bg-slate-100 text-slate-700",
-                  )}
-                >
-                  Класс {office.efficiency_class}
+                <span className="inline-flex items-center gap-1">
+                  <span
+                    className={cn(
+                      "rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                      EFFICIENCY_CLASS_BADGE_CLASSES[
+                        office.efficiency_class as EfficiencyClass
+                      ] ?? "border border-slate-200 bg-slate-100 text-slate-700",
+                    )}
+                  >
+                    Класс {office.efficiency_class}
+                  </span>
+                  <GlossaryTooltip term="efficiency_class" />
                 </span>
                 <Badge
                   variant={
@@ -761,7 +765,10 @@ export function OfficeDetailPage() {
                     strokeWidth={1.75}
                   />
                   <div>
-                    <p className="text-sm font-semibold">Вердикт погодной нормализации ГСОП</p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-sm font-semibold">Вердикт погодной нормализации ГСОП</p>
+                      <GlossaryTooltip term="gsop" />
+                    </div>
                     <p className="mt-1 text-sm">{analytics.gsop_verdict_text}</p>
                   </div>
                 </div>
@@ -769,7 +776,10 @@ export function OfficeDetailPage() {
 
               <div className="grid gap-4 md:grid-cols-3">
                 <Card className="p-4">
-                  <p className="text-xs text-slate-500">Сравнение с кластером</p>
+                  <div className="flex items-center gap-1.5">
+                    <p className="text-xs text-slate-500">Сравнение с кластером (EnPI)</p>
+                    <GlossaryTooltip term="enpi" />
+                  </div>
                   <p className="mt-1 text-xl font-bold tabular-nums">
                     {formatNum(analytics.cluster_benchmark.office_cost_per_m2, 0)}{" "}
                     ₽/м²
@@ -790,8 +800,9 @@ export function OfficeDetailPage() {
                   <p className="mt-1 text-xl font-bold tabular-nums">
                     {formatNum(analytics.office_kpis.electricity_per_m2, 1)} кВт·ч/м²
                   </p>
-                  <p className="mt-1 text-xs tabular-nums text-slate-500">
-                    ГСОП тепло: {formatNum(analytics.office_kpis.heat_per_m2_gsop, 5)}
+                  <p className="mt-1 flex items-center gap-1 text-xs tabular-nums text-slate-500">
+                    <span>ГСОП тепло: {formatNum(analytics.office_kpis.heat_per_m2_gsop, 5)}</span>
+                    <GlossaryTooltip term="gsop" />
                   </p>
                 </Card>
 
@@ -810,15 +821,18 @@ export function OfficeDetailPage() {
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
                   <CardTitle>Расходы по ресурсам (14 месяцев)</CardTitle>
-                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
-                    <input
-                      type="checkbox"
-                      checked={normalizeGsop}
-                      onChange={(e) => setNormalizeGsop(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 text-blue-700"
-                    />
-                    <span>Нормализация ГСОП</span>
-                  </label>
+                  <div className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700">
+                    <label className="inline-flex cursor-pointer items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={normalizeGsop}
+                        onChange={(e) => setNormalizeGsop(e.target.checked)}
+                        className="h-4 w-4 rounded border-slate-300 text-blue-700"
+                      />
+                      <span>Нормализация ГСОП</span>
+                    </label>
+                    <GlossaryTooltip term="gsop" />
+                  </div>
                 </CardHeader>
                 <CardContent>
                   <EChartBox option={gsopChartOption} />
@@ -828,7 +842,10 @@ export function OfficeDetailPage() {
               {analytics.anomalies.length > 0 ? (
                 <Card>
                   <CardHeader>
-                    <CardTitle>Зафиксированные аномалии</CardTitle>
+                    <div className="flex items-center gap-2">
+                      <CardTitle>Зафиксированные аномалии</CardTitle>
+                      <GlossaryTooltip term="risk_1_5" />
+                    </div>
                   </CardHeader>
                   <CardContent className="space-y-2">
                     {analytics.anomalies.map((a) => (
