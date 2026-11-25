@@ -8,6 +8,7 @@ import { AIProvider } from "@/context/AIContext";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { getDefaultRouteForRole } from "@/lib/navigation";
 import { LoginPage } from "@/pages/LoginPage";
+import { MapPage } from "@/pages/MapPage";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
 import type { UserRole } from "@/types/auth";
 
@@ -100,12 +101,7 @@ export function App() {
                   path="/map"
                   element={
                     <ProtectedRoute allowedRoles={["ops", "regional", "admin"]}>
-                      <PlaceholderPage
-                        title="Интерактивная карта сети ОПС"
-                        description="Гео-мониторинг отделений с подсветкой проблемных зон и аномалий."
-                        screenPage="map"
-                        taskRef="T-14"
-                      />
+                      <MapPage />
                     </ProtectedRoute>
                   }
                 />
