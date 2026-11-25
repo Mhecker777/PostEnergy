@@ -19,6 +19,13 @@ VERIFICATION_RISK_DAYS = 30
 HEATING_SEASON_MONTHS = 7
 FULL_YEAR_MONTHS = 12
 
+RESOURCE_LABELS_RU: dict[str, str] = {
+    "heat": "Теплоснабжение",
+    "electricity": "Электроэнергия",
+    "water": "Водоснабжение",
+    "gas": "Газоснабжение",
+}
+
 
 @dataclass(frozen=True)
 class UnitMetrics:
@@ -354,8 +361,9 @@ def detect_verification_risk(
     else:
         timing_text = f"истекает через {days_left} дн. ({next_verification_date.strftime('%d.%m.%Y')})"
 
+    resource_label = RESOURCE_LABELS_RU.get(resource_type, resource_type)
     explanation = (
-        f"Поверка прибора учёта ({resource_type}) {timing_text}. "
+        f"Поверка прибора учёта ({resource_label}) {timing_text}. "
         f"По 261-ФЗ ст. 13 при просрочке поверки начисления переводятся на расчёт по нормативу с "
         f"повышающим коэффициентом ×1,5 — финансовый риск переплаты составляет {float(overpay_risk):.0f} ₽/мес."
     )

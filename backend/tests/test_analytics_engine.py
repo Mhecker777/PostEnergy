@@ -183,6 +183,8 @@ def test_verification_risk_1_5x_rule() -> None:
     assert overdue.is_safety_alert is True
     assert float(overdue.overpay_rub_month) == pytest.approx(6000.0)
     assert "×1,5" in overdue.explanation_text
+    assert "Теплоснабжение" in overdue.explanation_text
+    assert "(heat)" not in overdue.explanation_text
 
 
 def test_gas_boiler_degradation_3_months() -> None:
