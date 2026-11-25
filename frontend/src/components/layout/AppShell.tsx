@@ -1,6 +1,6 @@
 import { Outlet, useLocation } from "react-router-dom";
 
-import { AIDrawerPlaceholder } from "@/components/ai/AIDrawerPlaceholder";
+import { AIDrawer } from "@/components/ai/AIDrawer";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
@@ -28,7 +28,7 @@ export function AppShell() {
       </div>
 
       <MobileBottomNav />
-      <AIDrawerPlaceholder />
+      <AIDrawer />
     </div>
   );
 }
