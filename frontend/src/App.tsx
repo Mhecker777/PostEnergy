@@ -7,6 +7,10 @@ import { ToastProvider } from "@/components/ui/toast";
 import { AIProvider } from "@/context/AIContext";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { getDefaultRouteForRole } from "@/lib/navigation";
+import { AdminTariffsPage } from "@/pages/AdminTariffsPage";
+import { AuditSecurityPage } from "@/pages/AuditSecurityPage";
+import { ConstructorPage } from "@/pages/ConstructorPage";
+import { IntegrationsPage } from "@/pages/IntegrationsPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
 import type { UserRole } from "@/types/auth";
@@ -189,12 +193,7 @@ export function App() {
                   path="/constructor"
                   element={
                     <ProtectedRoute allowedRoles={["admin"]}>
-                      <PlaceholderPage
-                        title="No-code Конструктор"
-                        description="Управление системными справочниками и пользовательскими полями."
-                        screenPage="constructor"
-                        taskRef="T-19"
-                      />
+                      <ConstructorPage />
                     </ProtectedRoute>
                   }
                 />
@@ -202,12 +201,7 @@ export function App() {
                   path="/admin/tariffs"
                   element={
                     <ProtectedRoute allowedRoles={["admin"]}>
-                      <PlaceholderPage
-                        title="Тарифы и климат (ГСОП)"
-                        description="Региональные тарифы на ресурсы и помесячная температура / ГСОП."
-                        screenPage="admin_tariffs"
-                        taskRef="T-19"
-                      />
+                      <AdminTariffsPage />
                     </ProtectedRoute>
                   }
                 />
@@ -215,12 +209,7 @@ export function App() {
                   path="/admin/audit"
                   element={
                     <ProtectedRoute allowedRoles={["ops", "regional", "admin"]}>
-                      <PlaceholderPage
-                        title="Алерты безопасности и Журнал аудита"
-                        description="Критичные инциденты (протечки, перегрузки, просрочки) и аудит изменений."
-                        screenPage="audit_security"
-                        taskRef="T-19"
-                      />
+                      <AuditSecurityPage />
                     </ProtectedRoute>
                   }
                 />
@@ -228,12 +217,7 @@ export function App() {
                   path="/integrations"
                   element={
                     <ProtectedRoute allowedRoles={["regional", "admin"]}>
-                      <PlaceholderPage
-                        title="Экспорт Excel/CSV и Интеграция 1С"
-                        description="Выгрузки реестров, форматы обмена 1С и ссылка на OpenAPI / Swagger."
-                        screenPage="integrations"
-                        taskRef="T-19"
-                      />
+                      <IntegrationsPage />
                     </ProtectedRoute>
                   }
                 />
