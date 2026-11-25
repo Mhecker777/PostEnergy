@@ -11,7 +11,7 @@ export interface MarkerVisual {
 }
 
 export const NETWORK_DEFAULT_VIEW = {
-  center: [55.75, 44.5] as [number, number],
+  center: [55.75, 37.61] as [number, number],
   zoom: 5,
 };
 
