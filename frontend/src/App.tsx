@@ -10,9 +10,11 @@ import { getDefaultRouteForRole } from "@/lib/navigation";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { MapPage } from "@/pages/MapPage";
+import { MyOfficePage } from "@/pages/MyOfficePage";
 import { OfficeDetailPage } from "@/pages/OfficeDetailPage";
 import { OfficesPage } from "@/pages/OfficesPage";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
+import { ReadingsPage } from "@/pages/ReadingsPage";
 import type { UserRole } from "@/types/auth";
 
 function ProtectedRoute({
@@ -78,12 +80,7 @@ export function App() {
                   path="/my-office"
                   element={
                     <ProtectedRoute allowedRoles={["staff", "manager"]}>
-                      <PlaceholderPage
-                        title="Моё отделение"
-                        description="Сводка по отделению, задачи на сегодня и быстрая передача показаний."
-                        screenPage="my_office"
-                        taskRef="T-16"
-                      />
+                      <MyOfficePage />
                     </ProtectedRoute>
                   }
                 />
@@ -121,14 +118,7 @@ export function App() {
                 />
                 <Route
                   path="/readings"
-                  element={
-                    <PlaceholderPage
-                      title="Показания счётчиков и импорт"
-                      description="Ручной ввод, OCR по фото, пакетный импорт Excel/CSV и выгрузка для 1С."
-                      screenPage="readings"
-                      taskRef="T-16"
-                    />
-                  }
+                  element={<ReadingsPage />}
                 />
                 <Route
                   path="/tasks"
