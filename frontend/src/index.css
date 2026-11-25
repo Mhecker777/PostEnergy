@@ -10,3 +10,63 @@
     color: #0f172a;
   }
 }
+
+.ops-div-icon {
+  background: transparent;
+  border: none;
+}
+
+.ops-marker-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+}
+
+.ops-marker-dot {
+  position: relative;
+  z-index: 2;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+}
+
+.ops-marker-pulse {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 9999px;
+  background-color: rgba(220, 38, 38, 0.35);
+  animation: opsMarkerPulse 1.8s ease-out infinite;
+}
+
+@keyframes opsMarkerPulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+  padding: 0;
+}
+
+.leaflet-popup-content {
+  margin: 0;
+  width: 292px !important;
+}
