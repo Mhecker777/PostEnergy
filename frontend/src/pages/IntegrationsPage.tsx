@@ -121,20 +121,21 @@ export function IntegrationsPage() {
 
       {/* Карточки выгрузки файлов */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <Card>
+        <Card className="flex min-w-0 flex-col justify-between overflow-hidden">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-base">
-              <FileSpreadsheet className="h-5 w-5 text-emerald-700" strokeWidth={1.75} />
-              Реестр отделений (.xlsx)
+              <FileSpreadsheet className="h-5 w-5 shrink-0 text-emerald-700" strokeWidth={1.75} />
+              <span>Реестр отделений (.xlsx)</span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="flex flex-1 flex-col justify-between gap-3">
             <p className="text-xs text-slate-500">
               Полный перечень ОПС с характеристиками, классами энергоэффективности и активными полями конструктора.
             </p>
             <Button
               type="button"
               variant="outline"
+              className="w-full"
               onClick={() =>
                 void downloadAuthenticatedExport(
                   "/export/offices.xlsx",
@@ -142,26 +143,27 @@ export function IntegrationsPage() {
                 )
               }
             >
-              <Download className="h-4 w-4" strokeWidth={1.75} />
-              Скачать ОПС (.xlsx)
+              <Download className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+              <span className="truncate">Скачать ОПС (.xlsx)</span>
             </Button>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="flex min-w-0 flex-col justify-between overflow-hidden">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-base">
-              <FileSpreadsheet className="h-5 w-5 text-blue-700" strokeWidth={1.75} />
-              Показания для 1С (.csv)
+              <FileSpreadsheet className="h-5 w-5 shrink-0 text-blue-700" strokeWidth={1.75} />
+              <span>Показания для 1С (.csv)</span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="flex flex-1 flex-col justify-between gap-3">
             <p className="text-xs text-slate-500">
               Кодировка UTF-8 BOM с разделителем «;» для прямой загрузки в 1С:Бухгалтерия и российский Excel.
             </p>
             <Button
               type="button"
               variant="outline"
+              className="w-full"
               onClick={() =>
                 void downloadAuthenticatedExport(
                   `/export/readings-1c.csv?year=${year}&month=${month}`,
@@ -169,26 +171,27 @@ export function IntegrationsPage() {
                 )
               }
             >
-              <Download className="h-4 w-4" strokeWidth={1.75} />
-              Скачать для 1С (.csv)
+              <Download className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+              <span className="truncate">Скачать для 1С (.csv)</span>
             </Button>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="flex min-w-0 flex-col justify-between overflow-hidden">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-base">
-              <FileSpreadsheet className="h-5 w-5 text-indigo-700" strokeWidth={1.75} />
-              Рекомендации и ROI (.xlsx)
+              <FileSpreadsheet className="h-5 w-5 shrink-0 text-indigo-700" strokeWidth={1.75} />
+              <span>Рекомендации и ROI (.xlsx)</span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="flex flex-1 flex-col justify-between gap-3">
             <p className="text-xs text-slate-500">
               Реестр энергосберегающих мероприятий, CAPEX, расчёт окупаемости и нормативные ссылки 261-ФЗ.
             </p>
             <Button
               type="button"
               variant="outline"
+              className="w-full"
               onClick={() =>
                 void downloadAuthenticatedExport(
                   "/export/recommendations.xlsx",
@@ -196,8 +199,8 @@ export function IntegrationsPage() {
                 )
               }
             >
-              <Download className="h-4 w-4" strokeWidth={1.75} />
-              Скачать меры (.xlsx)
+              <Download className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+              <span className="truncate">Скачать меры (.xlsx)</span>
             </Button>
           </CardContent>
         </Card>
@@ -295,7 +298,7 @@ export function IntegrationsPage() {
               Нет начислений за выбранный период.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="w-full overflow-x-auto">
               <table className="w-full border-collapse text-left text-sm">
                 <thead className="border-b border-t border-slate-200 bg-slate-50 text-xs font-medium uppercase text-slate-500">
                   <tr>

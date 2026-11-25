@@ -345,17 +345,17 @@ export function OfficesPage() {
             Отделения по заданным фильтрам не найдены.
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="w-full overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-500">
                   <th className="px-4 py-3">Отделение</th>
                   <th className="px-4 py-3">Регион и тип</th>
-                  <th className="px-4 py-3 text-right">Площадь</th>
-                  <th className="px-4 py-3">Класс</th>
-                  <th className="px-4 py-3 text-right">Затраты/мес</th>
-                  <th className="px-4 py-3 text-right">₽/м²</th>
-                  <th className="px-4 py-3">Статус</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right">Площадь</th>
+                  <th className="whitespace-nowrap px-4 py-3">Класс</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right">Затраты/мес</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right">₽/м²</th>
+                  <th className="whitespace-nowrap px-4 py-3">Статус</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -381,13 +381,13 @@ export function OfficesPage() {
                         )}
                       </p>
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums text-slate-700">
+                    <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700">
                       {formatNum(office.area_m2, 0)} м²
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="whitespace-nowrap px-4 py-3">
                       <span
                         className={cn(
-                          "inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums",
+                          "inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums",
                           EFFICIENCY_CLASS_BADGE_CLASSES[
                             office.efficiency_class as EfficiencyClass
                           ] ?? "border border-slate-200 bg-slate-100 text-slate-700",
@@ -396,14 +396,15 @@ export function OfficesPage() {
                         {office.efficiency_class}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-slate-900">
                       {formatRub(office.cost_rub_month)}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums text-slate-700">
+                    <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700">
                       {formatNum(office.cost_per_m2, 0)} ₽/м²
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="whitespace-nowrap px-4 py-3">
                       <Badge
+                        className="whitespace-nowrap"
                         variant={
                           office.status === "critical"
                             ? "danger"

@@ -416,17 +416,17 @@ export function AuditSecurityPage() {
             </CardContent>
           </Card>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <div className="w-full overflow-x-auto rounded-xl border border-slate-200 bg-white">
             <table className="w-full border-collapse text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium uppercase text-slate-500">
                 <tr>
-                  <th className="px-4 py-3">Время</th>
-                  <th className="px-4 py-3">Роль</th>
-                  <th className="px-4 py-3">Действие</th>
-                  <th className="px-4 py-3">Сущность</th>
-                  <th className="px-4 py-3">Объект</th>
-                  <th className="px-4 py-3">IP</th>
-                  <th className="px-4 py-3 text-right">Дифф (Было → Стало)</th>
+                  <th className="whitespace-nowrap px-4 py-3">Время</th>
+                  <th className="whitespace-nowrap px-4 py-3">Роль</th>
+                  <th className="whitespace-nowrap px-4 py-3">Действие</th>
+                  <th className="whitespace-nowrap px-4 py-3">Сущность</th>
+                  <th className="whitespace-nowrap px-4 py-3">Объект</th>
+                  <th className="whitespace-nowrap px-4 py-3">IP</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right">Дифф (Было → Стало)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
@@ -444,18 +444,19 @@ export function AuditSecurityPage() {
                   return (
                     <React.Fragment key={log.id}>
                       <tr className="hover:bg-slate-50/70">
-                        <td className="px-4 py-3 tabular-nums text-xs text-slate-600">
+                        <td className="whitespace-nowrap px-4 py-3 tabular-nums text-xs text-slate-600">
                           {formatDateTimeRu(log.created_at)}
                         </td>
-                        <td className="px-4 py-3 text-slate-800">
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-800">
                           {getLabel(
                             ROLE_LABELS,
                             log.user_role as UserRole,
                             log.user_role,
                           )}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="whitespace-nowrap px-4 py-3">
                           <Badge
+                            className="whitespace-nowrap"
                             variant={
                               log.action === "confirm_anomaly"
                                 ? "warning"
@@ -474,13 +475,13 @@ export function AuditSecurityPage() {
                         <td className="px-4 py-3 text-slate-700">
                           {ENTITY_LABELS[log.entity_type] ?? log.entity_type}
                         </td>
-                        <td className="px-4 py-3 tabular-nums text-slate-600">
+                        <td className="whitespace-nowrap px-4 py-3 tabular-nums text-slate-600">
                           {log.entity_id !== null ? `#${log.entity_id}` : "—"}
                         </td>
-                        <td className="px-4 py-3 font-mono text-xs text-slate-500">
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-500">
                           {log.ip_address ?? "—"}
                         </td>
-                        <td className="px-4 py-3 text-right">
+                        <td className="whitespace-nowrap px-4 py-3 text-right">
                           <Button
                             type="button"
                             size="sm"
@@ -500,21 +501,21 @@ export function AuditSecurityPage() {
                       </tr>
                       {isExpanded ? (
                         <tr className="bg-slate-50">
-                          <td colSpan={7} className="px-4 py-3">
-                            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                              <div className="rounded-lg border border-red-200 bg-white p-3">
+                          <td colSpan={7} className="max-w-0 px-4 py-3">
+                            <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
+                              <div className="min-w-0 rounded-lg border border-red-200 bg-white p-3">
                                 <p className="mb-1 text-xs font-semibold text-red-700">
                                   Было (old)
                                 </p>
-                                <pre className="overflow-x-auto text-xs text-slate-700">
+                                <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs text-slate-700">
                                   {JSON.stringify(oldDiff, null, 2) || "null"}
                                 </pre>
                               </div>
-                              <div className="rounded-lg border border-emerald-200 bg-white p-3">
+                              <div className="min-w-0 rounded-lg border border-emerald-200 bg-white p-3">
                                 <p className="mb-1 text-xs font-semibold text-emerald-700">
                                   Стало (new)
                                 </p>
-                                <pre className="overflow-x-auto text-xs text-slate-700">
+                                <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs text-slate-700">
                                   {JSON.stringify(newDiff, null, 2) || "null"}
                                 </pre>
                               </div>

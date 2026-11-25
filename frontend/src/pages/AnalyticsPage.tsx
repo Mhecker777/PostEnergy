@@ -561,13 +561,13 @@ export function AnalyticsPage() {
                 </CardContent>
               </Card>
 
-              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+              <div className="w-full overflow-x-auto rounded-xl border border-slate-200 bg-white">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium uppercase text-slate-500">
                     <tr>
                       <th className="px-4 py-3">ОПС</th>
-                      <th className="px-4 py-3">Класс</th>
-                      <th className="px-4 py-3 text-right">
+                      <th className="whitespace-nowrap px-4 py-3">Класс</th>
+                      <th className="whitespace-nowrap px-4 py-3 text-right">
                         <button
                           type="button"
                           onClick={() => handleSortClick("electricity_per_m2")}
@@ -576,7 +576,7 @@ export function AnalyticsPage() {
                           кВт·ч/м² <ArrowDownUp className="h-3 w-3" />
                         </button>
                       </th>
-                      <th className="px-4 py-3 text-right">
+                      <th className="whitespace-nowrap px-4 py-3 text-right">
                         <button
                           type="button"
                           onClick={() => handleSortClick("heat_per_m2_gsop")}
@@ -585,7 +585,7 @@ export function AnalyticsPage() {
                           Гкал/(м²·ГСОП) <ArrowDownUp className="h-3 w-3" />
                         </button>
                       </th>
-                      <th className="px-4 py-3 text-right">
+                      <th className="whitespace-nowrap px-4 py-3 text-right">
                         <button
                           type="button"
                           onClick={() => handleSortClick("cost_per_m2")}
@@ -594,7 +594,7 @@ export function AnalyticsPage() {
                           ₽/м² <ArrowDownUp className="h-3 w-3" />
                         </button>
                       </th>
-                      <th className="px-4 py-3 text-right">
+                      <th className="whitespace-nowrap px-4 py-3 text-right">
                         <button
                           type="button"
                           onClick={() => handleSortClick("cost_per_visitor")}
@@ -603,7 +603,7 @@ export function AnalyticsPage() {
                           ₽/посет. <ArrowDownUp className="h-3 w-3" />
                         </button>
                       </th>
-                      <th className="px-4 py-3 text-right">
+                      <th className="whitespace-nowrap px-4 py-3 text-right">
                         <button
                           type="button"
                           onClick={() => handleSortClick("yoy_delta_pct")}

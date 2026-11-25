@@ -19,8 +19,8 @@ export function AppShell() {
         <main
           className={
             isMapPage
-              ? "flex-1 pb-16 md:pb-0"
-              : "flex-1 p-4 pb-20 md:p-6 md:pb-6"
+              ? "min-w-0 flex-1 pb-16 md:pb-0"
+              : "min-w-0 flex-1 p-4 pb-20 md:p-6 md:pb-6"
           }
         >
           <Outlet />

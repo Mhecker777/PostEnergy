@@ -86,7 +86,7 @@ export function HrRatingPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
             HR-рейтинг «Зелёных ОПС»
           </h1>
@@ -101,7 +101,7 @@ export function HrRatingPage() {
           onChange={(e) =>
             setRegionId(e.target.value ? Number(e.target.value) : null)
           }
-          className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900"
+          className="h-9 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 sm:min-w-[160px]"
         >
           <option value="">Вся сеть</option>
           {regions.map((r) => (
@@ -261,17 +261,17 @@ export function HrRatingPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
-              <div className="overflow-x-auto">
+              <div className="w-full overflow-x-auto">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead className="border-b border-t border-slate-200 bg-slate-50 text-xs font-medium uppercase text-slate-500">
                     <tr>
-                      <th className="px-4 py-3">Место</th>
+                      <th className="whitespace-nowrap px-4 py-3">Место</th>
                       <th className="px-4 py-3">Отделение</th>
-                      <th className="px-4 py-3">Класс</th>
-                      <th className="px-4 py-3 text-right">Энергия (50%)</th>
-                      <th className="px-4 py-3 text-right">SLA (30%)</th>
-                      <th className="px-4 py-3 text-right">Дисциплина (20%)</th>
-                      <th className="px-4 py-3 text-right">Итого баллов</th>
+                      <th className="whitespace-nowrap px-4 py-3">Класс</th>
+                      <th className="whitespace-nowrap px-4 py-3 text-right">Энергия (50%)</th>
+                      <th className="whitespace-nowrap px-4 py-3 text-right">SLA (30%)</th>
+                      <th className="whitespace-nowrap px-4 py-3 text-right">Дисциплина (20%)</th>
+                      <th className="whitespace-nowrap px-4 py-3 text-right">Итого баллов</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
@@ -292,14 +292,14 @@ export function HrRatingPage() {
                             isMyOffice && "bg-blue-50/50",
                           )}
                         >
-                          <td className="px-4 py-3 font-bold tabular-nums text-slate-900">
+                          <td className="whitespace-nowrap px-4 py-3 font-bold tabular-nums text-slate-900">
                             #{row.rank}
                           </td>
                           <td className="px-4 py-3">
                             <p className="font-medium text-slate-900">
                               №{row.postal_code} · {row.name}
                               {isMyOffice ? (
-                                <Badge variant="info" className="ml-2">
+                                <Badge variant="info" className="ml-2 whitespace-nowrap">
                                   Моё ОПС
                                 </Badge>
                               ) : null}
@@ -308,10 +308,10 @@ export function HrRatingPage() {
                               {row.region_name}
                             </p>
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="whitespace-nowrap px-4 py-3">
                             <span
                               className={cn(
-                                "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                                "inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold",
                                 EFFICIENCY_CLASS_BADGE_CLASSES[effClass] ??
                                   "border border-slate-200 bg-slate-100 text-slate-700",
                               )}
@@ -319,16 +319,16 @@ export function HrRatingPage() {
                               {row.efficiency_class}
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-right tabular-nums">
+                          <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
                             {formatNum(row.energy_score, 1)}
                           </td>
-                          <td className="px-4 py-3 text-right tabular-nums">
+                          <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
                             {formatNum(row.sla_score, 1)}
                           </td>
-                          <td className="px-4 py-3 text-right tabular-nums">
+                          <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
                             {formatNum(row.discipline_score, 1)}
                           </td>
-                          <td className="px-4 py-3 text-right text-base font-bold tabular-nums text-blue-800">
+                          <td className="whitespace-nowrap px-4 py-3 text-right text-base font-bold tabular-nums text-blue-800">
                             {formatNum(row.total_score, 1)}
                           </td>
                         </tr>

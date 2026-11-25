@@ -949,17 +949,17 @@ export function TasksPage() {
           </p>
         </Card>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <div className="w-full overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full border-collapse text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium uppercase text-slate-500">
               <tr>
-                <th className="px-4 py-3">Срок</th>
+                <th className="whitespace-nowrap px-4 py-3">Срок</th>
                 <th className="px-4 py-3">ОПС</th>
-                <th className="px-4 py-3">Тип</th>
+                <th className="whitespace-nowrap px-4 py-3">Тип</th>
                 <th className="px-4 py-3">Задача</th>
                 <th className="px-4 py-3">Подрядчик</th>
-                <th className="px-4 py-3">Статус</th>
-                <th className="px-4 py-3 text-right">Стоимость</th>
+                <th className="whitespace-nowrap px-4 py-3">Статус</th>
+                <th className="whitespace-nowrap px-4 py-3 text-right">Стоимость</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -976,7 +976,7 @@ export function TasksPage() {
                   >
                     <td
                       className={cn(
-                        "px-4 py-3 tabular-nums",
+                        "whitespace-nowrap px-4 py-3 tabular-nums",
                         overdue ? "font-semibold text-red-700" : "text-slate-700",
                       )}
                     >
@@ -986,7 +986,7 @@ export function TasksPage() {
                       {task.postal_code ? `№${task.postal_code}` : ""}{" "}
                       {task.post_office_name ?? `#${task.post_office_id}`}
                     </td>
-                    <td className="px-4 py-3 text-slate-700">
+                    <td className="whitespace-nowrap px-4 py-3 text-slate-700">
                       {getLabel(
                         TASK_TYPE_LABELS,
                         task.task_type_code as TaskTypeCode,
@@ -999,8 +999,9 @@ export function TasksPage() {
                     <td className="px-4 py-3 text-slate-600">
                       {task.contractor_name ?? "Собственные силы"}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="whitespace-nowrap px-4 py-3">
                       <Badge
+                        className="whitespace-nowrap"
                         variant={
                           task.status === "done"
                             ? "success"
@@ -1018,7 +1019,7 @@ export function TasksPage() {
                         )}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums text-slate-900">
+                    <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-900">
                       {task.actual_cost_rub !== null
                         ? formatRub(task.actual_cost_rub)
                         : task.estimated_cost_rub !== null

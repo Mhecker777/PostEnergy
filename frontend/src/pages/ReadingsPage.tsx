@@ -1524,23 +1524,23 @@ export function ReadingsPage() {
               </div>
 
               {/* Десктопная таблица (<= 7 колонок) */}
-              <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white md:block">
+              <div className="hidden w-full overflow-x-auto rounded-xl border border-slate-200 bg-white md:block">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium uppercase text-slate-500">
                     <tr>
-                      <th className="px-4 py-3">Период</th>
+                      <th className="whitespace-nowrap px-4 py-3">Период</th>
                       <th className="px-4 py-3">ОПС</th>
-                      <th className="px-4 py-3">Ресурс</th>
-                      <th className="px-4 py-3 text-right">Показание</th>
-                      <th className="px-4 py-3 text-right">Расход</th>
-                      <th className="px-4 py-3 text-right">Сумма, ₽</th>
-                      <th className="px-4 py-3">Источник</th>
+                      <th className="whitespace-nowrap px-4 py-3">Ресурс</th>
+                      <th className="whitespace-nowrap px-4 py-3 text-right">Показание</th>
+                      <th className="whitespace-nowrap px-4 py-3 text-right">Расход</th>
+                      <th className="whitespace-nowrap px-4 py-3 text-right">Сумма, ₽</th>
+                      <th className="whitespace-nowrap px-4 py-3">Источник</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
                     {historyItems.map((item) => (
                       <tr key={item.id} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-3 tabular-nums text-slate-700">
+                        <td className="whitespace-nowrap px-4 py-3 tabular-nums text-slate-700">
                           {String(item.period_month).padStart(2, "0")}.
                           {item.period_year}
                         </td>
@@ -1548,28 +1548,28 @@ export function ReadingsPage() {
                           {item.postal_code ? `№${item.postal_code}` : ""}{" "}
                           {item.post_office_name ?? ""}
                         </td>
-                        <td className="px-4 py-3 text-slate-700">
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-700">
                           {getLabel(
                             RESOURCE_LABELS,
                             item.resource_type as ResourceType,
                             item.resource_type ?? "—",
                           )}
                         </td>
-                        <td className="px-4 py-3 text-right font-medium tabular-nums text-slate-900">
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums text-slate-900">
                           {formatNum(item.value_cumulative, 2)}{" "}
                           <span className="text-xs text-slate-500">
                             {item.unit ?? ""}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right tabular-nums text-slate-700">
+                        <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700">
                           {formatNum(item.consumption, 2)}
                         </td>
-                        <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-slate-900">
                           {formatRub(item.cost_rub)}
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <Badge variant="neutral">
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <div className="flex flex-nowrap items-center gap-1.5">
+                            <Badge variant="neutral" className="whitespace-nowrap">
                               {getLabel(
                                 SOURCE_LABELS,
                                 item.source,
@@ -1577,7 +1577,9 @@ export function ReadingsPage() {
                               )}
                             </Badge>
                             {item.validation_status === "confirmed_anomaly" ? (
-                              <Badge variant="warning">Подтверждено</Badge>
+                              <Badge variant="warning" className="whitespace-nowrap">
+                                Подтверждено
+                              </Badge>
                             ) : null}
                           </div>
                         </td>
