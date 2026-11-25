@@ -135,7 +135,8 @@ export function IntegrationsPage() {
             <Button
               type="button"
               variant="outline"
-              className="w-full"
+              className="w-full min-w-0 overflow-hidden"
+              title="Скачать ОПС (.xlsx)"
               onClick={() =>
                 void downloadAuthenticatedExport(
                   "/export/offices.xlsx",
@@ -144,7 +145,9 @@ export function IntegrationsPage() {
               }
             >
               <Download className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-              <span className="truncate">Скачать ОПС (.xlsx)</span>
+              <span className="min-w-0 truncate" title="Скачать ОПС (.xlsx)">
+                Скачать ОПС (.xlsx)
+              </span>
             </Button>
           </CardContent>
         </Card>
@@ -163,7 +166,8 @@ export function IntegrationsPage() {
             <Button
               type="button"
               variant="outline"
-              className="w-full"
+              className="w-full min-w-0 overflow-hidden"
+              title="Скачать для 1С (.csv)"
               onClick={() =>
                 void downloadAuthenticatedExport(
                   `/export/readings-1c.csv?year=${year}&month=${month}`,
@@ -172,7 +176,9 @@ export function IntegrationsPage() {
               }
             >
               <Download className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-              <span className="truncate">Скачать для 1С (.csv)</span>
+              <span className="min-w-0 truncate" title="Скачать для 1С (.csv)">
+                Скачать для 1С (.csv)
+              </span>
             </Button>
           </CardContent>
         </Card>
@@ -191,7 +197,8 @@ export function IntegrationsPage() {
             <Button
               type="button"
               variant="outline"
-              className="w-full"
+              className="w-full min-w-0 overflow-hidden"
+              title="Скачать меры (.xlsx)"
               onClick={() =>
                 void downloadAuthenticatedExport(
                   "/export/recommendations.xlsx",
@@ -200,7 +207,9 @@ export function IntegrationsPage() {
               }
             >
               <Download className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-              <span className="truncate">Скачать меры (.xlsx)</span>
+              <span className="min-w-0 truncate" title="Скачать меры (.xlsx)">
+                Скачать меры (.xlsx)
+              </span>
             </Button>
           </CardContent>
         </Card>

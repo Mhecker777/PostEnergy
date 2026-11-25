@@ -181,6 +181,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
 
 export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   user: "Пользователь",
+  role: "Роль",
   post_office: "Отделение (ОПС)",
   office: "Отделение (ОПС)",
   meter_reading: "Показание счётчика",

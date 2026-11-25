@@ -1,6 +1,8 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { MapContainer, Marker, TileLayer, useMapEvents } from "react-leaflet";
+import { MapContainer, Marker, useMapEvents } from "react-leaflet";
+
+import { ResilientTileLayer } from "@/components/map/ResilientTileLayer";
 
 interface MiniLocationPickerProps {
   lat: number;
@@ -51,10 +53,7 @@ export function MiniLocationPicker({
           className="h-full w-full"
           scrollWheelZoom
         >
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
+          <ResilientTileLayer />
           <ClickHandler onChange={onChange} />
           <Marker position={[lat, lon]} icon={PICKER_ICON} />
         </MapContainer>

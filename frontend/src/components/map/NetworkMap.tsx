@@ -6,12 +6,12 @@ import {
   MapContainer,
   Marker,
   Popup,
-  TileLayer,
   ZoomControl,
   useMap,
 } from "react-leaflet";
 
 import { OfficePopup } from "@/components/map/OfficePopup";
+import { ResilientTileLayer } from "@/components/map/ResilientTileLayer";
 import {
   NETWORK_DEFAULT_VIEW,
   computeMedianCostPerM2,
@@ -87,13 +87,10 @@ export function NetworkMap({
       center={NETWORK_DEFAULT_VIEW.center}
       zoom={NETWORK_DEFAULT_VIEW.zoom}
       zoomControl={false}
-      className="ops-network-map z-0 h-full w-full"
+      className="ops-network-map h-full w-full"
       scrollWheelZoom
     >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+      <ResilientTileLayer />
 
       <ZoomControl position="bottomright" />
       <MapFlyController targetView={targetView} />
@@ -134,7 +131,8 @@ export function NetworkMap({
             }}
           >
             <Popup
-              autoPanPaddingTopLeft={L.point(24, 128)}
+              className="z-[1000]"
+              autoPanPaddingTopLeft={L.point(24, 176)}
               autoPanPaddingBottomRight={L.point(24, 48)}
             >
               <OfficePopup

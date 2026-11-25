@@ -810,8 +810,8 @@ export function TasksPage() {
           </div>
         </Card>
       ) : viewMode === "calendar" ? (
-        <Card>
-          <CardContent className="space-y-4 pt-5">
+        <Card className="min-w-0">
+          <CardContent className="min-w-0 space-y-4 pt-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Button
@@ -857,15 +857,15 @@ export function TasksPage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="w-full overflow-x-auto">
               <div
                 data-testid="tasks-calendar-grid"
-                className="grid min-w-[720px] grid-cols-7 overflow-hidden rounded-xl border border-slate-200 bg-slate-200 gap-px"
+                className="grid min-w-[700px] grid-cols-[repeat(7,minmax(100px,1fr))] overflow-hidden rounded-xl border border-slate-200 bg-slate-200 gap-px"
               >
                 {WEEKDAY_HEADERS.map((wd) => (
                   <div
                     key={wd}
-                    className="bg-slate-50 px-2.5 py-2 text-center text-xs font-semibold uppercase text-slate-500"
+                    className="min-w-[100px] whitespace-nowrap bg-slate-50 px-2.5 py-2 text-center text-xs font-semibold uppercase text-slate-500"
                   >
                     {wd}
                   </div>
@@ -878,7 +878,7 @@ export function TasksPage() {
                       key={cell.dateIso}
                       data-date={cell.dateIso}
                       className={cn(
-                        "min-h-28 bg-white p-2",
+                        "min-h-28 min-w-[100px] bg-white p-2",
                         !cell.inCurrentMonth && "bg-slate-50/70 text-slate-400",
                       )}
                     >

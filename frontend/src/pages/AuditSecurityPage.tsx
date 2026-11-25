@@ -46,6 +46,14 @@ import type { UserRole } from "@/types/auth";
 
 type SecurityTab = "alerts" | "audit";
 
+const AUDIT_FILTER_ENTITY_KEYS = [
+  "post_office",
+  "meter_reading",
+  "maintenance_task",
+  "user",
+  "role",
+] as const;
+
 function formatDateTimeRu(iso: string): string {
   const dt = new Date(iso);
   if (Number.isNaN(dt.getTime())) {
@@ -327,24 +335,24 @@ export function AuditSecurityPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
-              <div className="overflow-x-auto">
+              <div className="w-full overflow-x-auto">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead className="border-b border-t border-slate-200 bg-slate-50 text-xs font-medium uppercase text-slate-500">
                     <tr>
-                      <th className="px-4 py-3">ОПС</th>
-                      <th className="px-4 py-3">Ресурс и №</th>
-                      <th className="px-4 py-3">Срок поверки</th>
-                      <th className="px-4 py-3">Статус</th>
-                      <th className="px-4 py-3 text-right">Риск ×1,5</th>
+                      <th className="whitespace-nowrap px-4 py-3">ОПС</th>
+                      <th className="whitespace-nowrap px-4 py-3">Ресурс и №</th>
+                      <th className="whitespace-nowrap px-4 py-3">Срок поверки</th>
+                      <th className="whitespace-nowrap px-4 py-3">Статус</th>
+                      <th className="whitespace-nowrap px-4 py-3 text-right">Риск ×1,5</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
                     {verifications.map((item) => (
                       <tr key={item.meter_id}>
-                        <td className="px-4 py-3 font-medium text-slate-900">
+                        <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900">
                           {formatOfficeName(item.post_office_name, item.postal_code)}
                         </td>
-                        <td className="px-4 py-3 text-slate-700">
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-700">
                           {getLabel(
                             RESOURCE_LABELS,
                             item.resource_type as ResourceType,
@@ -352,11 +360,12 @@ export function AuditSecurityPage() {
                           )}{" "}
                           (№{item.serial_number})
                         </td>
-                        <td className="px-4 py-3 tabular-nums text-slate-700">
+                        <td className="whitespace-nowrap px-4 py-3 tabular-nums text-slate-700">
                           {formatDate(item.next_verification_date)}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="whitespace-nowrap px-4 py-3">
                           <Badge
+                            className="whitespace-nowrap"
                             variant={
                               item.severity === "critical" ? "danger" : "warning"
                             }
@@ -366,7 +375,7 @@ export function AuditSecurityPage() {
                               : `Осталось ${item.days_left} дн.`}
                           </Badge>
                         </td>
-                        <td className="px-4 py-3 text-right font-semibold tabular-nums text-red-700">
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-red-700">
                           {formatRub(item.risk_rub_month)} / мес
                         </td>
                       </tr>
@@ -379,7 +388,7 @@ export function AuditSecurityPage() {
         </div>
       ) : (
         /* Вкладка 2: Журнал аудита */
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card>
             <CardContent className="flex flex-wrap items-center gap-3 pt-5">
               <select
@@ -389,9 +398,9 @@ export function AuditSecurityPage() {
                 className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900"
               >
                 <option value="">Все сущности</option>
-                {Object.entries(AUDIT_ENTITY_LABELS).map(([key, label]) => (
+                {AUDIT_FILTER_ENTITY_KEYS.map((key) => (
                   <option key={key} value={key}>
-                    {label}
+                    {getLabel(AUDIT_ENTITY_LABELS, key, key)}
                   </option>
                 ))}
               </select>
@@ -468,7 +477,7 @@ export function AuditSecurityPage() {
                             )}
                           </Badge>
                         </td>
-                        <td className="px-4 py-3 text-slate-700">
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-700">
                           {getLabel(
                             AUDIT_ENTITY_LABELS,
                             log.entity_type,
