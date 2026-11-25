@@ -11,7 +11,7 @@ from app.core.config import settings
 
 
 LLM_TIMEOUT_SECONDS = 15.0
-LLM_MAX_TOKENS = 900
+LLM_MAX_TOKENS = 2000
 
 
 @dataclass(frozen=True)

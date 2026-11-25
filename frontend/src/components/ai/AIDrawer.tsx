@@ -82,11 +82,14 @@ function getDefaultQuickPrompts(ctx: ScreenContext): string[] {
 
 function formatMathText(raw: string): string {
   let text = raw.trim();
+  // Убираем декоративные LaTeX-команды разделителей и отступов до подстановки символов (\le не должен ломать \left)
+  text = text.replace(/\\(?:left|right|qquad|quad|displaystyle)(?![a-zA-Z])/g, " ");
+  text = text.replace(/\\[,;!]/g, " ");
   // Преобразуем \text{...} / \mathrm{...} / \textbf{...} -> содержимое
   text = text.replace(/\\(?:text|mathrm|textbf|operatorname)\{([^{}]+)\}/g, "$1");
   // Сначала упрощаем индексы _{...} и степени ^{...}, чтобы внутри \frac{...}{...} не оставались вложенные {}
   text = text.replace(/_\{([^{}]+)\}/g, "_$1").replace(/\^\{([^{}]+)\}/g, "^$1");
-  // Преобразуем \frac{a}{b} -> (a) / (b)
+  // Преобразуем \frac{a}{b} -> a / b
   for (let pass = 0; pass < 3; pass += 1) {
     text = text.replace(
       /\\frac\{([^{}]+)\}\{([^{}]+)\}/g,
@@ -98,29 +101,30 @@ function formatMathText(raw: string): string {
     );
   }
   const symbolMap: Record<string, string> = {
-    "\\times": "×",
-    "\\cdot": "·",
-    "\\approx": "≈",
-    "\\le": "≤",
-    "\\leq": "≤",
-    "\\ge": "≥",
-    "\\geq": "≥",
-    "\\neq": "≠",
-    "\\pm": "±",
-    "\\Delta": "Δ",
-    "\\Sigma": "Σ",
-    "\\sum": "∑",
-    "\\alpha": "α",
-    "\\beta": "β",
-    "\\eta": "η",
-    "\\degree": "°",
-    "\\circ": "°",
-    "\\rightarrow": "→",
-    "\\%": "%",
+    "times": "×",
+    "div": "÷",
+    "cdot": "·",
+    "approx": "≈",
+    "leq": "≤",
+    "le": "≤",
+    "geq": "≥",
+    "ge": "≥",
+    "neq": "≠",
+    "pm": "±",
+    "max": "max",
+    "min": "min",
+    "Delta": "Δ",
+    "Sigma": "Σ",
+    "sum": "∑",
+    "alpha": "α",
+    "beta": "β",
+    "eta": "η",
+    "degree": "°",
+    "circ": "°",
+    "rightarrow": "→",
   };
-  for (const [cmd, glyph] of Object.entries(symbolMap)) {
-    text = text.split(cmd).join(glyph);
-  }
+  text = text.replace(/\\([a-zA-Z]+)(?![a-zA-Z])/g, (full, cmd: string) => symbolMap[cmd] ?? full);
+  text = text.replace(/\\%/g, "%");
   return text.replace(/\s+/g, " ").trim();
 }
 
@@ -589,16 +593,14 @@ export function AIDrawer() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div
-        className="fixed inset-0 bg-slate-900/25"
-        onClick={() => setIsOpen(false)}
-        aria-hidden="true"
-      />
+    <div
+      data-testid="ai-drawer-container"
+      className="pointer-events-none fixed inset-0 z-50 flex justify-end"
+    >
       <aside
         aria-label="ИИ-ассистент"
         data-testid="ai-drawer"
-        className="relative z-10 flex h-full w-full max-w-[400px] flex-col border-l border-slate-200 bg-white"
+        className="pointer-events-auto relative z-10 flex h-full w-full max-w-[400px] flex-col border-l border-slate-200 bg-white shadow-xl"
       >
         {/* Шапка */}
         <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-200 px-4">

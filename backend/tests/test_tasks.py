@@ -338,3 +338,166 @@ def test_verifications_risk_calculation_261_fz(db_session: Session) -> None:
     assert staff_resp.status_code == 200
     assert staff_resp.json()["total_risk_rub_month"] == 6000.0
     assert len(staff_resp.json()["items"]) == 1
+
+
+def test_task_rbac_matrix_and_15min_undo_rule(db_session: Session) -> None:
+    from datetime import datetime, timedelta, timezone
+    from app.db.models.analytics import MaintenanceTask
+
+    pw = hash_password("demo1234")
+    msk = db_session.scalar(select(Region).where(Region.code == "MSK"))
+    office_msk = db_session.scalar(select(PostOffice).where(PostOffice.postal_code == "141000"))
+    office_krd = db_session.scalar(select(PostOffice).where(PostOffice.postal_code == "350000"))
+    assert msk is not None and office_msk is not None and office_krd is not None
+
+    manager_user = User(
+        email="manager_t@post-energy.ru",
+        password_hash=pw,
+        full_name="Руководитель ОПС",
+        role="manager",
+        region_id=msk.id,
+        post_office_id=office_msk.id,
+        is_demo=True,
+    )
+    regional_user = User(
+        email="regional_t@post-energy.ru",
+        password_hash=pw,
+        full_name="Региональный менеджер",
+        role="regional",
+        region_id=msk.id,
+        is_demo=True,
+    )
+    admin_user = User(
+        email="admin_t@post-energy.ru",
+        password_hash=pw,
+        full_name="Администратор",
+        role="admin",
+        is_demo=True,
+    )
+    db_session.add_all([manager_user, regional_user, admin_user])
+    db_session.commit()
+
+    client = TestClient(app)
+    staff_h = _headers(db_session, "staff")
+    manager_h = _headers(db_session, "manager")
+    regional_h = _headers(db_session, "regional")
+    admin_h = _headers(db_session, "admin")
+
+    # manager cannot create 'to' task -> 403, can create 'repair' for own office -> 201
+    assert (
+        client.post(
+            "/api/v1/tasks",
+            headers=manager_h,
+            json={
+                "post_office_id": office_msk.id,
+                "task_type_code": "to",
+                "title": "Запрещенное ТО",
+                "due_date": "2026-11-30",
+            },
+        ).status_code
+        == 403
+    )
+    repair_resp = client.post(
+        "/api/v1/tasks",
+        headers=manager_h,
+        json={
+            "post_office_id": office_msk.id,
+            "task_type_code": "repair",
+            "title": "Ремонт двери ОПС",
+            "due_date": "2026-11-29",
+        },
+    )
+    assert repair_resp.status_code == 201
+    msk_task_id = repair_resp.json()["id"]
+
+    # admin creates a task in KRD (foreign for staff/manager/regional MSK)
+    krd_resp = client.post(
+        "/api/v1/tasks",
+        headers=admin_h,
+        json={
+            "post_office_id": office_krd.id,
+            "task_type_code": "to",
+            "title": "ТО Краснодар",
+            "due_date": "2026-11-29",
+        },
+    )
+    assert krd_resp.status_code == 201
+    krd_task_id = krd_resp.json()["id"]
+
+    # staff & regional (MSK) cannot patch foreign KRD task -> 403
+    assert (
+        client.patch(
+            f"/api/v1/tasks/{krd_task_id}",
+            headers=staff_h,
+            json={"status": "done"},
+        ).status_code
+        == 403
+    )
+    assert (
+        client.patch(
+            f"/api/v1/tasks/{krd_task_id}",
+            headers=regional_h,
+            json={"status": "done"},
+        ).status_code
+        == 403
+    )
+
+    # staff cannot delete own office task -> 403; regional can CRUD within own region
+    assert (
+        client.delete(f"/api/v1/tasks/{msk_task_id}", headers=staff_h).status_code
+        == 403
+    )
+    assert (
+        client.delete(f"/api/v1/tasks/{krd_task_id}", headers=regional_h).status_code
+        == 403
+    )
+
+    # Complete task now -> undo within 15 minutes succeeds
+    done_resp = client.patch(
+        f"/api/v1/tasks/{msk_task_id}",
+        headers=staff_h,
+        json={"status": "done"},
+    )
+    assert done_resp.status_code == 200
+    assert done_resp.json()["completed_at"] is not None
+
+    undo_ok = client.patch(
+        f"/api/v1/tasks/{msk_task_id}",
+        headers=staff_h,
+        json={"status": "in_progress"},
+    )
+    assert undo_ok.status_code == 200
+    assert undo_ok.json()["status"] == "in_progress"
+    assert undo_ok.json()["completed_at"] is None
+
+    # Complete task again, then backdate completed_at by 16 minutes -> undo fails with 403
+    assert (
+        client.patch(
+            f"/api/v1/tasks/{msk_task_id}",
+            headers=staff_h,
+            json={"status": "done"},
+        ).status_code
+        == 200
+    )
+    db_task = db_session.get(MaintenanceTask, msk_task_id)
+    assert db_task is not None
+    db_task.completed_at = datetime.now(timezone.utc) - timedelta(minutes=16)
+    db_session.commit()
+
+    undo_expired = client.patch(
+        f"/api/v1/tasks/{msk_task_id}",
+        headers=staff_h,
+        json={"status": "in_progress"},
+    )
+    assert undo_expired.status_code == 403
+    assert "15 минут" in undo_expired.json()["detail"]
+
+    # admin can delete any task -> 204
+    assert (
+        client.delete(f"/api/v1/tasks/{krd_task_id}", headers=admin_h).status_code
+        == 204
+    )
+    assert (
+        client.delete(f"/api/v1/tasks/{msk_task_id}", headers=regional_h).status_code
+        == 204
+    )

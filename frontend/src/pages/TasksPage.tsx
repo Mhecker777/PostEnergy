@@ -102,6 +102,23 @@ export function isTaskOverdue(
   );
 }
 
+export const TASK_UNDO_WINDOW_MS = 15 * 60 * 1000;
+
+export function canUndoTaskCompletion(
+  task: Pick<TaskOut, "status" | "completed_at">,
+  nowMs: number = Date.now(),
+): boolean {
+  if (task.status !== "done" || !task.completed_at) {
+    return false;
+  }
+  const completedMs = new Date(task.completed_at).getTime();
+  if (!Number.isFinite(completedMs)) {
+    return false;
+  }
+  const elapsedMs = nowMs - completedMs;
+  return elapsedMs >= 0 && elapsedMs <= TASK_UNDO_WINDOW_MS;
+}
+
 /**
  * Группирует задачи по дням выбранного месяца в 7-колоночную сетку (Пн..Вс).
  */
@@ -259,7 +276,8 @@ export function TasksPage() {
   const [uploadingPhoto, setUploadingPhoto] = React.useState<boolean>(false);
   const proofInputRef = React.useRef<HTMLInputElement | null>(null);
 
-  const isStaff = user?.role === "staff";
+  const isStaff = user?.role === "staff" || user?.role === "manager";
+  const [undoingTaskId, setUndoingTaskId] = React.useState<number | null>(null);
 
   // Load dictionaries, custom fields for maintenance_task, offices, risks
   React.useEffect(() => {
@@ -513,6 +531,31 @@ export function TasksPage() {
       // Toast показан через apiClient
     } finally {
       setUpdatingTask(false);
+    }
+  };
+
+  const handleUndoTaskCompletion = async (task: TaskOut) => {
+    setUndoingTaskId(task.id);
+    try {
+      const updated = await updateTask(task.id, { status: "in_progress" });
+      setTasks((prev) =>
+        prev.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      if (selectedTask?.id === updated.id) {
+        setSelectedTask(updated);
+      }
+      showToast({
+        title: "Выполнение отменено",
+        description: `${updated.title} — возвращена в работу`,
+        variant: "success",
+      });
+      fetchVerificationsRisk()
+        .then(setRiskData)
+        .catch(() => {});
+    } catch {
+      // Toast показан через apiClient
+    } finally {
+      setUndoingTaskId(null);
     }
   };
 
@@ -1003,24 +1046,43 @@ export function TasksPage() {
                       {task.contractor_name ?? "Собственные силы"}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">
-                      <Badge
-                        className="whitespace-nowrap"
-                        variant={
-                          task.status === "done"
-                            ? "success"
-                            : overdue
-                              ? "danger"
-                              : task.status === "in_progress"
-                                ? "warning"
-                                : "info"
-                        }
-                      >
-                        {getLabel(
-                          TASK_STATUS_LABELS,
-                          (overdue ? "overdue" : task.status) as TaskStatus,
-                          task.status,
-                        )}
-                      </Badge>
+                      <div className="inline-flex items-center gap-2">
+                        <Badge
+                          className="whitespace-nowrap"
+                          variant={
+                            task.status === "done"
+                              ? "success"
+                              : overdue
+                                ? "danger"
+                                : task.status === "in_progress"
+                                  ? "warning"
+                                  : "info"
+                          }
+                        >
+                          {getLabel(
+                            TASK_STATUS_LABELS,
+                            (overdue ? "overdue" : task.status) as TaskStatus,
+                            task.status,
+                          )}
+                        </Badge>
+                        {canUndoTaskCompletion(task) ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={undoingTaskId === task.id}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleUndoTaskCompletion(task);
+                            }}
+                            className="h-7 px-2 text-xs"
+                          >
+                            {undoingTaskId === task.id
+                              ? "Отмена..."
+                              : "Отменить выполнение"}
+                          </Button>
+                        ) : null}
+                      </div>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-900">
                       {task.actual_cost_rub !== null
@@ -1495,10 +1557,25 @@ export function TasksPage() {
                   {updatingTask ? "Сохранение..." : "Отметить выполненной"}
                 </Button>
               ) : (
-                <Badge variant="success" className="px-3 py-1.5 text-sm">
-                  <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
-                  Задача выполнена
-                </Badge>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="success" className="px-3 py-1.5 text-sm">
+                    <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
+                    Задача выполнена
+                  </Badge>
+                  {canUndoTaskCompletion(selectedTask) ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={undoingTaskId === selectedTask.id || updatingTask}
+                      onClick={() => void handleUndoTaskCompletion(selectedTask)}
+                    >
+                      {undoingTaskId === selectedTask.id
+                        ? "Отмена..."
+                        : "Отменить выполнение"}
+                    </Button>
+                  ) : null}
+                </div>
               )}
             </div>
           </div>

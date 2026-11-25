@@ -68,6 +68,15 @@ async def process_meter_ocr_photo(
     image_b64 = base64.b64encode(data).decode("ascii")
     active_provider = provider or get_llm_provider()
     ocr_res = active_provider.recognize_meter_image(image_b64, content_type)
+    if (
+        ocr_res.mode == "fallback"
+        or ocr_res.confidence < 0.3
+        or ocr_res.recognized_value <= 0.0
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Не удалось распознать показания. Пожалуйста, загрузите четкое фото прибора учета.",
+        )
     return OcrPhotoResponse(
         recognized_value=ocr_res.recognized_value,
         confidence=ocr_res.confidence,

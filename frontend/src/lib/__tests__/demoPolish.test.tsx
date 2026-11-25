@@ -160,4 +160,16 @@ describe("Demo Polish features", () => {
     expect(screen.getByText("Проверить ИТП")).toBeInTheDocument();
     expect(screen.getByText("Настроить график")).toBeInTheDocument();
   });
+
+  it("strips \\left, \\right, \\qquad, \\max cleanly without <=ft corruption", () => {
+    render(
+      <SafeMarkdown
+        content={"$$E = \\left( \\frac{Q}{S \\times \\text{ГСОП}} \\right) \\qquad \\max(a, b)$$"}
+      />,
+    );
+    const block = screen.getByTestId("ai-math-block");
+    expect(block.textContent).not.toContain("≤ft");
+    expect(block.textContent).not.toContain("\\left");
+    expect(block).toHaveTextContent("E = ( Q / (S × ГСОП) ) max(a, b)");
+  });
 });

@@ -211,5 +211,13 @@ describe("AIDrawer screen_context & sources (T-20)", () => {
     await waitFor(() => {
       expect(screen.queryByTestId("ai-loading-indicator")).not.toBeInTheDocument();
     });
+
+    // AIDrawer is non-modal: outer container allows click-through to map/sidebar
+    expect(screen.getByTestId("ai-drawer-container").className).toContain(
+      "pointer-events-none",
+    );
+    expect(screen.getByTestId("ai-drawer").className).toContain(
+      "pointer-events-auto",
+    );
   });
 });

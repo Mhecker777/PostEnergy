@@ -204,7 +204,8 @@ def test_plusvibe_provider_passes_facts_scrubs_pii_and_handles_timeout(
     sent_payload = captured_requests[0]["json"]
     assert isinstance(sent_payload, dict)
     assert sent_payload["model"] == "deepseek-v4.1-flash"
-    assert sent_payload["max_tokens"] == 900
+    assert sent_payload["max_tokens"] == 2000
+    assert "LaTeX" in sent_payload["messages"][0]["content"]
     serialized = json.dumps(sent_payload, ensure_ascii=False)
     assert "191025" in serialized
     assert "water_leak" in serialized
@@ -254,7 +255,7 @@ def test_ocr_photo_with_mock_and_fallback(
     staff_h = _auth(seeded_db, "staff")
     png_bytes = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 
-    # 1. Fallback mode (no API key)
+    # 1. Fallback mode (no API key) must return 422 instead of 200 with 0.0
     monkeypatch.setattr(settings, "PLUSVIBE_API_KEY", "")
     monkeypatch.setattr(settings, "PLUSVIBE_BASE_URL", "")
     fb_resp = client.post(
@@ -262,8 +263,47 @@ def test_ocr_photo_with_mock_and_fallback(
         headers=staff_h,
         files={"file": ("meter.png", png_bytes, "image/png")},
     )
-    assert fb_resp.status_code == 200
-    assert fb_resp.json()["mode"] == "fallback"
+    assert fb_resp.status_code == 422
+    assert "Не удалось распознать показания" in fb_resp.json()["detail"]
+
+    # 1b. Low confidence or zero value from LLM must also return 422
+    monkeypatch.setattr(settings, "AI_PROVIDER", "plusvibe")
+    monkeypatch.setattr(settings, "PLUSVIBE_BASE_URL", "https://api.plusvibe.example/v1")
+    monkeypatch.setattr(settings, "PLUSVIBE_API_KEY", "test-secret-token")
+
+    class ZeroOcrClient:
+        def __init__(self, timeout: float = 15.0) -> None:
+            pass
+
+        def __enter__(self) -> "ZeroOcrClient":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+        def post(self, url: str, headers: dict[str, str], json: dict[str, object]) -> httpx.Response:
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {
+                            "message": {
+                                "content": '{"recognized_value": 0.0, "confidence": 0.15, "raw_text": ""}'
+                            }
+                        }
+                    ]
+                },
+                request=httpx.Request("POST", url),
+            )
+
+    monkeypatch.setattr(httpx, "Client", ZeroOcrClient)
+    zero_resp = client.post(
+        "/api/v1/readings/ocr-photo",
+        headers=staff_h,
+        files={"file": ("black.png", png_bytes, "image/png")},
+    )
+    assert zero_resp.status_code == 422
+    assert "Не удалось распознать показания" in zero_resp.json()["detail"]
 
     # 2. Mocked PlusVibe vision response
     monkeypatch.setattr(settings, "AI_PROVIDER", "plusvibe")

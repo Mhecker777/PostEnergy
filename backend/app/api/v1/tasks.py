@@ -263,10 +263,10 @@ def create_task(
         )
     verify_office_scope(current_user, office)
 
-    if current_user.role == "staff" and payload.task_type_code != "repair":
+    if current_user.role in ("staff", "manager") and payload.task_type_code != "repair":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Сотрудник ОПС может создавать только заявки на ремонт (repair)",
+            detail="Сотрудник и руководитель ОПС могут создавать только заявки на ремонт (repair)",
         )
 
     if payload.meter_id is not None:
@@ -346,6 +346,26 @@ def update_task(
     old_data: dict[str, object] = {}
     new_data: dict[str, object] = {}
 
+    was_done = task.status == "done"
+    undoing_done = was_done and "status" in updates and updates["status"] != "done"
+    if undoing_done:
+        completed_at = task.completed_at
+        if completed_at is None:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Отмена выполнения задачи возможна только в течение 15 минут после завершения",
+            )
+        completed_utc = (
+            completed_at.replace(tzinfo=timezone.utc)
+            if completed_at.tzinfo is None
+            else completed_at.astimezone(timezone.utc)
+        )
+        if (datetime.now(timezone.utc) - completed_utc).total_seconds() > 900:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Отмена выполнения задачи возможна только в течение 15 минут после завершения",
+            )
+
     if "custom_fields" in updates:
         raw_cf = updates.pop("custom_fields") or {}
         validated_partial = validate_custom_fields(
@@ -378,6 +398,10 @@ def update_task(
         task.completed_at = completed_now
         old_data.setdefault("completed_at", None)
         new_data["completed_at"] = completed_now.isoformat()
+    elif undoing_done and "completed_at" not in updates and task.completed_at is not None:
+        old_data.setdefault("completed_at", str(task.completed_at))
+        task.completed_at = None
+        new_data["completed_at"] = None
 
     if new_data:
         write_audit_log(
@@ -472,3 +496,44 @@ async def upload_task_proof_photo(
     )
     db.commit()
     return TaskProofPhotoResponse(proof_photo_url=url)
+
+
+@router.delete(
+    "/{task_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Удалить задачу",
+)
+def delete_task(
+    task_id: int,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    """Delete a maintenance task (admin/ops for network, regional within own region)."""
+    if current_user.role in ("staff", "manager"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Недостаточно прав для удаления задачи",
+        )
+    task = db.get(MaintenanceTask, task_id)
+    if task is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Задача не найдена",
+        )
+    office = db.get(PostOffice, task.post_office_id)
+    assert office is not None
+    verify_office_scope(current_user, office)
+
+    write_audit_log(
+        db=db,
+        user=current_user,
+        action="delete",
+        entity_type="maintenance_task",
+        entity_id=task.id,
+        old_data={"title": task.title, "post_office_id": task.post_office_id},
+        new_data=None,
+        ip=request.client.host if request.client else None,
+    )
+    db.delete(task)
+    db.commit()

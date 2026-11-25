@@ -9,6 +9,7 @@ import { AIProvider } from "@/context/AIContext";
 import {
   TasksPage,
   buildCalendarMonthGrid,
+  canUndoTaskCompletion,
   isTaskOverdue,
 } from "@/pages/TasksPage";
 import type { TaskOut } from "@/types/domain";
@@ -238,6 +239,70 @@ describe("Calendar month grouping & 261-FZ risk banner (T-17)", () => {
           task_type_code: "verification",
         }),
       );
+    });
+  });
+
+  it("enforces 15-minute undo window in canUndoTaskCompletion and renders undo button in list view", async () => {
+    const nowMs = Date.now();
+    const recentIso = new Date(nowMs - 5 * 60 * 1000).toISOString();
+    const expiredIso = new Date(nowMs - 20 * 60 * 1000).toISOString();
+
+    expect(canUndoTaskCompletion({ status: "done", completed_at: recentIso }, nowMs)).toBe(
+      true,
+    );
+    expect(canUndoTaskCompletion({ status: "done", completed_at: expiredIso }, nowMs)).toBe(
+      false,
+    );
+
+    vi.mocked(tasksApi.fetchOfficesOptions).mockResolvedValue({
+      items: [],
+      total: 0,
+    });
+    vi.mocked(tasksApi.fetchVerificationsRisk).mockResolvedValue({
+      total_risk_rub_month: 0,
+      items: [],
+    });
+    vi.mocked(tasksApi.fetchTasks).mockResolvedValue([
+      makeTask({
+        id: 501,
+        due_date: "2026-11-24",
+        title: "Свежая выполненная задача",
+        status: "done",
+        completed_at: recentIso,
+      }),
+      makeTask({
+        id: 502,
+        due_date: "2026-11-24",
+        title: "Старая выполненная задача",
+        status: "done",
+        completed_at: expiredIso,
+      }),
+    ]);
+    vi.mocked(tasksApi.updateTask).mockResolvedValue(
+      makeTask({
+        id: 501,
+        due_date: "2026-11-24",
+        title: "Свежая выполненная задача",
+        status: "in_progress",
+        completed_at: null,
+      }),
+    );
+
+    renderTasksPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: /Список задач/i }));
+
+    const undoButtons = await screen.findAllByRole("button", {
+      name: /Отменить выполнение/i,
+    });
+    expect(undoButtons).toHaveLength(1);
+
+    fireEvent.click(undoButtons[0]);
+
+    await waitFor(() => {
+      expect(tasksApi.updateTask).toHaveBeenCalledWith(501, {
+        status: "in_progress",
+      });
     });
   });
 });
