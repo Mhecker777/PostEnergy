@@ -30,7 +30,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { useAI } from "@/context/AIContext";
 import { useAuth } from "@/context/AuthContext";
-import { formatDate, formatNum, formatRub } from "@/lib/format";
+import { formatDate, formatNum, formatOfficeName, formatRub } from "@/lib/format";
 import {
   EFFICIENCY_CLASS_BADGE_CLASSES,
   OFFICE_STATUS_LABELS,
@@ -288,7 +288,7 @@ export function MyOfficePage() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="break-words text-lg font-semibold text-slate-900">
-                    ОПС №{office.postal_code} · {office.name}
+                    {formatOfficeName(office.name, office.postal_code)}
                   </h2>
                 </div>
                 <p className="mt-1 flex items-start gap-1.5 break-words text-sm text-slate-500">

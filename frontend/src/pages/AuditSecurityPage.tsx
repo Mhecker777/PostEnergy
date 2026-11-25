@@ -24,11 +24,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { useAI } from "@/context/AIContext";
 import { useAuth } from "@/context/AuthContext";
-import { formatDate, formatNum, formatRub } from "@/lib/format";
+import { formatDate, formatNum, formatOfficeName, formatRub } from "@/lib/format";
 import {
   ANOMALY_STATUS_LABELS,
   ANOMALY_TYPE_LABELS,
   AUDIT_ACTION_LABELS,
+  AUDIT_ENTITY_LABELS,
   RESOURCE_LABELS,
   ROLE_LABELS,
   SEVERITY_LABELS,
@@ -44,21 +45,6 @@ import type { AnomalyOut } from "@/types/domain";
 import type { UserRole } from "@/types/auth";
 
 type SecurityTab = "alerts" | "audit";
-
-const ENTITY_LABELS: Record<string, string> = {
-  post_office: "Отделение (ОПС)",
-  meter_reading: "Показание счётчика",
-  meter: "Прибор учёта",
-  maintenance_task: "Задача / ТО",
-  anomaly: "Аномалия",
-  recommendation: "Рекомендация",
-  dictionary: "Справочник",
-  dictionary_item: "Элемент справочника",
-  custom_field_definition: "Поле конструктора",
-  tariff: "Тариф",
-  weather_monthly: "Погода / ГСОП",
-  auth: "Авторизация",
-};
 
 function formatDateTimeRu(iso: string): string {
   const dt = new Date(iso);
@@ -241,9 +227,19 @@ export function AuditSecurityPage() {
                             <AlertTriangle className="h-4 w-4 text-amber-600" strokeWidth={1.75} />
                           )}
                           <span className="text-sm font-semibold text-slate-900">
-                            {anom.postal_code ? `№${anom.postal_code} · ` : ""}
-                            {anom.post_office_name ?? `ОПС #${anom.post_office_id}`}
+                            {formatOfficeName(
+                              anom.post_office_name,
+                              anom.postal_code,
+                              `ОПС #${anom.post_office_id}`,
+                            )}
                           </span>
+                          <Badge variant="neutral">
+                            {getLabel(
+                              RESOURCE_LABELS,
+                              anom.resource_type as ResourceType,
+                              anom.resource_type,
+                            )}
+                          </Badge>
                           <Badge
                             variant={
                               anom.severity === "critical" ? "danger" : "warning"
@@ -346,7 +342,7 @@ export function AuditSecurityPage() {
                     {verifications.map((item) => (
                       <tr key={item.meter_id}>
                         <td className="px-4 py-3 font-medium text-slate-900">
-                          №{item.postal_code} · {item.post_office_name}
+                          {formatOfficeName(item.post_office_name, item.postal_code)}
                         </td>
                         <td className="px-4 py-3 text-slate-700">
                           {getLabel(
@@ -393,7 +389,7 @@ export function AuditSecurityPage() {
                 className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900"
               >
                 <option value="">Все сущности</option>
-                {Object.entries(ENTITY_LABELS).map(([key, label]) => (
+                {Object.entries(AUDIT_ENTITY_LABELS).map(([key, label]) => (
                   <option key={key} value={key}>
                     {label}
                   </option>
@@ -473,7 +469,11 @@ export function AuditSecurityPage() {
                           </Badge>
                         </td>
                         <td className="px-4 py-3 text-slate-700">
-                          {ENTITY_LABELS[log.entity_type] ?? log.entity_type}
+                          {getLabel(
+                            AUDIT_ENTITY_LABELS,
+                            log.entity_type,
+                            log.entity_type,
+                          )}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 tabular-nums text-slate-600">
                           {log.entity_id !== null ? `#${log.entity_id}` : "—"}

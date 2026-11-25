@@ -20,7 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { useAI } from "@/context/AIContext";
 import { useAuth } from "@/context/AuthContext";
-import { formatNum, formatRub } from "@/lib/format";
+import { formatNum, formatOfficeName, formatRub } from "@/lib/format";
 import {
   EFFICIENCY_CLASS_BADGE_CLASSES,
   OFFICE_STATUS_LABELS,
@@ -367,9 +367,11 @@ export function OfficesPage() {
                   >
                     <td className="px-4 py-3">
                       <p className="font-semibold text-slate-900">
-                        ОПС №{office.postal_code} · {office.name}
+                        {formatOfficeName(office.name, office.postal_code)}
                       </p>
-                      <p className="text-xs text-slate-500">{office.address}</p>
+                      <p className="text-xs text-slate-500">
+                        Индекс {office.postal_code} · {office.address}
+                      </p>
                     </td>
                     <td className="px-4 py-3">
                       <p className="text-slate-800">{office.region_name}</p>

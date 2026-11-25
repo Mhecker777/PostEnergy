@@ -17,9 +17,14 @@ function normalizeSpaces(value: string): string {
   return value.replace(/\u00A0|\u202F/g, " ");
 }
 
+export interface FormatNumOptions {
+  disableGrouping?: boolean;
+}
+
 export function formatNum(
   value: number | null | undefined,
   maximumFractionDigits = 2,
+  options?: FormatNumOptions,
 ): string {
   if (value === null || value === undefined || Number.isNaN(value)) {
     return "—";
@@ -27,8 +32,28 @@ export function formatNum(
   const formatted = new Intl.NumberFormat("ru-RU", {
     minimumFractionDigits: 0,
     maximumFractionDigits,
+    useGrouping: !options?.disableGrouping,
   }).format(value);
   return normalizeSpaces(formatted);
+}
+
+export function formatOfficeName(
+  name: string | null | undefined,
+  postalCode?: string | null,
+  fallback = "ОПС",
+): string {
+  const trimmedName = name?.trim() ?? "";
+  const trimmedCode = postalCode?.trim() ?? "";
+  if (trimmedName) {
+    if (
+      trimmedName.startsWith("ОПС №") ||
+      (trimmedCode.length > 0 && trimmedName.includes(trimmedCode))
+    ) {
+      return trimmedName;
+    }
+    return trimmedCode ? `ОПС №${trimmedCode} · ${trimmedName}` : trimmedName;
+  }
+  return trimmedCode ? `ОПС №${trimmedCode}` : fallback;
 }
 
 export function formatRub(

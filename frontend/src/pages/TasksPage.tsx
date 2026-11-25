@@ -34,7 +34,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { useAI } from "@/context/AIContext";
 import { useAuth } from "@/context/AuthContext";
-import { formatDate, formatNum, formatPeriod, formatRub } from "@/lib/format";
+import { formatDate, formatNum, formatOfficeName, formatPeriod, formatRub } from "@/lib/format";
 import {
   RESOURCE_LABELS,
   TASK_STATUS_LABELS,
@@ -690,7 +690,7 @@ export function TasksPage() {
                   {riskData.items.map((item) => (
                     <tr key={item.meter_id}>
                       <td className="px-3 py-2 font-medium text-slate-900">
-                        №{item.postal_code} · {item.post_office_name}
+                        {formatOfficeName(item.post_office_name, item.postal_code)}
                       </td>
                       <td className="px-3 py-2 text-slate-700">
                         {getLabel(
@@ -786,7 +786,7 @@ export function TasksPage() {
               <option value="">Все отделения</option>
               {offices.map((o) => (
                 <option key={o.id} value={o.id}>
-                  №{o.postal_code} · {o.name}
+                  {formatOfficeName(o.name, o.postal_code)}
                 </option>
               ))}
             </select>
@@ -914,7 +914,7 @@ export function TasksPage() {
                                 "block w-full truncate rounded-md border px-1.5 py-1 text-left text-[11px] font-medium transition-colors",
                                 resolveTaskChipClasses(task, todayIso),
                               )}
-                              title={`${task.title}${task.postal_code ? ` (ОПС №${task.postal_code})` : ""}`}
+                              title={`${task.title}${task.postal_code ? ` (${formatOfficeName(task.post_office_name, task.postal_code)})` : ""}`}
                             >
                               {overdue ? "! " : ""}
                               {task.postal_code ? `№${task.postal_code} · ` : ""}
@@ -983,8 +983,11 @@ export function TasksPage() {
                       {formatDate(task.due_date)}
                     </td>
                     <td className="px-4 py-3 font-medium text-slate-900">
-                      {task.postal_code ? `№${task.postal_code}` : ""}{" "}
-                      {task.post_office_name ?? `#${task.post_office_id}`}
+                      {formatOfficeName(
+                        task.post_office_name,
+                        task.postal_code,
+                        `ОПС #${task.post_office_id}`,
+                      )}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-slate-700">
                       {getLabel(
@@ -1084,7 +1087,7 @@ export function TasksPage() {
                   >
                     {offices.map((o) => (
                       <option key={o.id} value={o.id}>
-                        №{o.postal_code} · {o.name}
+                        {formatOfficeName(o.name, o.postal_code)}
                       </option>
                     ))}
                   </select>
@@ -1327,8 +1330,11 @@ export function TasksPage() {
                 <div>
                   <p className="text-xs text-slate-500">Отделение</p>
                   <p className="mt-0.5 font-medium text-slate-900">
-                    {selectedTask.postal_code ? `№${selectedTask.postal_code} · ` : ""}
-                    {selectedTask.post_office_name ?? `#${selectedTask.post_office_id}`}
+                    {formatOfficeName(
+                      selectedTask.post_office_name,
+                      selectedTask.postal_code,
+                      `ОПС #${selectedTask.post_office_id}`,
+                    )}
                   </p>
                 </div>
                 <div>

@@ -69,7 +69,7 @@ SITE_ADDRESS=energy.example.ru docker compose -f docker-compose.yml -f docker-co
 | `AI_PROVIDER`, `AI_MODEL` | Провайдер ИИ (`plusvibe` / `gigachat`) и модель | `plusvibe`, `deepseek-v4.1-flash` |
 | `PLUSVIBE_BASE_URL`, `PLUSVIBE_API_KEY` | Endpoint и ключ OpenAI-совместимого шлюза PlusVibe (при пустом ключе включается `fallback`) | — |
 | `GIGACHAT_CLIENT_ID`, `GIGACHAT_CLIENT_SECRET`, `GIGACHAT_SCOPE` | Учётные данные OAuth для адаптера GigaChat | `GIGACHAT_API_PERS` |
-| `API_1C_TOKEN` | Секретный ключ `X-API-Key` для интеграции с 1С | `dev-1c-token-change-me` |
+| `API_1C_TOKEN` | Секретный ключ `X-API-Key` для интеграции с 1С | `CHANGE_ME_1C_TOKEN` |
 | `UPLOADS_DIR` | Каталог хранения фото ОПС и актов работ (Docker volume) | `/app/uploads` |
 | `CORS_ORIGINS` | Разрешённые origin-адреса для фронтенда | `http://localhost:8080,http://localhost:5173` |
 

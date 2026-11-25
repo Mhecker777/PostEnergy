@@ -13,7 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAI } from "@/context/AIContext";
 import { useAuth } from "@/context/AuthContext";
-import { formatNum } from "@/lib/format";
+import { formatNum, formatOfficeName } from "@/lib/format";
 import {
   EFFICIENCY_CLASS_BADGE_CLASSES,
   type EfficiencyClass,
@@ -201,7 +201,7 @@ export function HrRatingPage() {
                         </span>
                       </div>
                       <CardTitle className="mt-2 text-base">
-                        №{item.postal_code} · {item.name}
+                        {formatOfficeName(item.name, item.postal_code)}
                       </CardTitle>
                       <p className="text-xs text-slate-500">{item.region_name}</p>
                     </CardHeader>
@@ -297,7 +297,7 @@ export function HrRatingPage() {
                           </td>
                           <td className="px-4 py-3">
                             <p className="font-medium text-slate-900">
-                              №{row.postal_code} · {row.name}
+                              {formatOfficeName(row.name, row.postal_code)}
                               {isMyOffice ? (
                                 <Badge variant="info" className="ml-2 whitespace-nowrap">
                                   Моё ОПС

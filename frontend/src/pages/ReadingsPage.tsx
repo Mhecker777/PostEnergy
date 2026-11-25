@@ -33,6 +33,7 @@ import { useAuth } from "@/context/AuthContext";
 import {
   formatDate,
   formatNum,
+  formatOfficeName,
   formatPeriod,
   formatRub,
   formatUnitValue,
@@ -719,7 +720,7 @@ export function ReadingsPage() {
                           className="flex min-h-9 items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"
                         >
                           <span className="truncate font-medium">
-                            №{selectedOffice.postal_code} · {selectedOffice.name}
+                            {formatOfficeName(selectedOffice.name, selectedOffice.postal_code)}
                           </span>
                           <Badge variant="info">Моё ОПС</Badge>
                         </div>
@@ -738,7 +739,7 @@ export function ReadingsPage() {
                         >
                           {offices.map((office) => (
                             <option key={office.id} value={office.id}>
-                              №{office.postal_code} · {office.name}
+                              {formatOfficeName(office.name, office.postal_code)}
                             </option>
                           ))}
                         </select>
@@ -1402,7 +1403,7 @@ export function ReadingsPage() {
                       <option value="">Все отделения</option>
                       {offices.map((office) => (
                         <option key={office.id} value={office.id}>
-                          №{office.postal_code} · {office.name}
+                          {formatOfficeName(office.name, office.postal_code)}
                         </option>
                       ))}
                     </select>
@@ -1476,8 +1477,11 @@ export function ReadingsPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-slate-900">
-                          {item.postal_code ? `№${item.postal_code} · ` : ""}
-                          {item.post_office_name ?? `ОПС #${item.post_office_id}`}
+                          {formatOfficeName(
+                            item.post_office_name,
+                            item.postal_code,
+                            `ОПС #${item.post_office_id}`,
+                          )}
                         </p>
                         <p className="text-xs text-slate-500">
                           {getLabel(
@@ -1545,8 +1549,11 @@ export function ReadingsPage() {
                           {item.period_year}
                         </td>
                         <td className="px-4 py-3 font-medium text-slate-900">
-                          {item.postal_code ? `№${item.postal_code}` : ""}{" "}
-                          {item.post_office_name ?? ""}
+                          {formatOfficeName(
+                            item.post_office_name,
+                            item.postal_code,
+                            `ОПС #${item.post_office_id}`,
+                          )}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 text-slate-700">
                           {getLabel(

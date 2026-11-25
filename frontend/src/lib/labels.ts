@@ -179,6 +179,27 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   role_switch: "Переключение роли",
 };
 
+export const AUDIT_ENTITY_LABELS: Record<string, string> = {
+  user: "Пользователь",
+  post_office: "Отделение (ОПС)",
+  office: "Отделение (ОПС)",
+  meter_reading: "Показание счётчика",
+  reading: "Показание счётчика",
+  meter: "Прибор учёта",
+  equipment: "Оборудование",
+  maintenance_task: "Задача / ТО",
+  task: "Задача / ТО",
+  anomaly: "Аномалия",
+  recommendation: "Рекомендация",
+  dictionary: "Справочник",
+  dictionary_item: "Элемент справочника",
+  custom_field_definition: "Поле конструктора",
+  tariff: "Тариф",
+  weather_monthly: "Погода / ГСОП",
+  auth: "Авторизация",
+  integration_1c: "Интеграция 1С",
+};
+
 export type CustomFieldType =
   | "text"
   | "number"
