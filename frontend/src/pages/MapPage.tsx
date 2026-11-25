@@ -18,7 +18,7 @@ import {
   type MapColorMode,
 } from "@/lib/mapUtils";
 import { cn } from "@/lib/utils";
-import type { MapOfficePoint, MapOfficesResponse } from "@/types/map";
+import type { MapOfficePoint, MapOfficesResponse, RegionOut } from "@/types/map";
 
 const OFFICE_TYPES: readonly OfficeTypeCode[] = [
   "flagship",
@@ -57,6 +57,7 @@ export function MapPage() {
   );
 
   const [data, setData] = React.useState<MapOfficesResponse | null>(null);
+  const [allRegions, setAllRegions] = React.useState<RegionOut[]>([]);
   const [loading, setLoading] = React.useState<boolean>(true);
 
   React.useEffect(() => {
@@ -74,6 +75,22 @@ export function MapPage() {
       .then((res) => {
         if (active) {
           setData(res);
+          setAllRegions((prev) => {
+            if (regionId === null && res.regions.length > 0) {
+              return res.regions;
+            }
+            if (prev.length === 0) {
+              return res.regions;
+            }
+            const knownIds = new Set(prev.map((r) => r.id));
+            const merged = [...prev];
+            for (const reg of res.regions) {
+              if (!knownIds.has(reg.id)) {
+                merged.push(reg);
+              }
+            }
+            return merged;
+          });
         }
       })
       .catch(() => {
@@ -114,9 +131,14 @@ export function MapPage() {
     setScreenContext,
   ]);
 
+  const availableRegions = React.useMemo(
+    () => (allRegions.length > 0 ? allRegions : (data?.regions ?? [])),
+    [allRegions, data?.regions],
+  );
+
   const targetView = React.useMemo(
-    () => getRegionTargetView(regionId, data?.regions ?? []),
-    [regionId, data?.regions],
+    () => getRegionTargetView(regionId, availableRegions),
+    [regionId, availableRegions],
   );
 
   const handleAnalyzeWithAI = React.useCallback(
@@ -195,7 +217,7 @@ export function MapPage() {
               <span>Вся сеть</span>
             </button>
 
-            {(data?.regions ?? []).map((reg) => {
+            {availableRegions.map((reg) => {
               const isSelected = regionId === reg.id;
               const shortLabel = REGION_SHORT_NAMES[reg.code] ?? reg.name;
               return (

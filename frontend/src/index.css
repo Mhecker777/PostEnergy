@@ -70,3 +70,13 @@
   margin: 0;
   width: 292px !important;
 }
+
+.ops-network-map .leaflet-top {
+  padding-top: 84px;
+}
+
+.ops-network-map .leaflet-popup-close-button {
+  z-index: 10;
+  top: 6px !important;
+  right: 6px !important;
+}

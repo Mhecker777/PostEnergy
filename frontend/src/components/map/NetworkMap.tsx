@@ -1,7 +1,15 @@
 import * as React from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { Circle, MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import {
+  Circle,
+  MapContainer,
+  Marker,
+  Popup,
+  TileLayer,
+  ZoomControl,
+  useMap,
+} from "react-leaflet";
 
 import { OfficePopup } from "@/components/map/OfficePopup";
 import {
@@ -78,7 +86,8 @@ export function NetworkMap({
     <MapContainer
       center={NETWORK_DEFAULT_VIEW.center}
       zoom={NETWORK_DEFAULT_VIEW.zoom}
-      className="z-0 h-full w-full"
+      zoomControl={false}
+      className="ops-network-map z-0 h-full w-full"
       scrollWheelZoom
     >
       <TileLayer
@@ -86,6 +95,7 @@ export function NetworkMap({
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
 
+      <ZoomControl position="bottomright" />
       <MapFlyController targetView={targetView} />
 
       {highlightZones
@@ -123,7 +133,10 @@ export function NetworkMap({
               click: () => onSelectOffice(point),
             }}
           >
-            <Popup>
+            <Popup
+              autoPanPaddingTopLeft={L.point(24, 128)}
+              autoPanPaddingBottomRight={L.point(24, 48)}
+            >
               <OfficePopup
                 point={point}
                 onOpenOffice={onOpenOffice}
