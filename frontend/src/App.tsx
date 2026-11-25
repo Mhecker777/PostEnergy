@@ -15,6 +15,7 @@ import { OfficeDetailPage } from "@/pages/OfficeDetailPage";
 import { OfficesPage } from "@/pages/OfficesPage";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
 import { ReadingsPage } from "@/pages/ReadingsPage";
+import { TasksPage } from "@/pages/TasksPage";
 import type { UserRole } from "@/types/auth";
 
 function ProtectedRoute({
@@ -122,14 +123,7 @@ export function App() {
                 />
                 <Route
                   path="/tasks"
-                  element={
-                    <PlaceholderPage
-                      title="Календарь работ и поверки 261-ФЗ"
-                      description="График ТО, уборок, ремонтов и контроль сроков поверки приборов учёта."
-                      screenPage="tasks"
-                      taskRef="T-17"
-                    />
-                  }
+                  element={<TasksPage />}
                 />
                 <Route
                   path="/analytics"
