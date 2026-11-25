@@ -9,6 +9,7 @@ import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { getDefaultRouteForRole } from "@/lib/navigation";
 import { LoginPage } from "@/pages/LoginPage";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
+import { TasksPage } from "@/pages/TasksPage";
 import type { UserRole } from "@/types/auth";
 
 function ProtectedRoute({
@@ -148,14 +149,7 @@ export function App() {
                 />
                 <Route
                   path="/tasks"
-                  element={
-                    <PlaceholderPage
-                      title="Календарь работ и поверки 261-ФЗ"
-                      description="График ТО, уборок, ремонтов и контроль сроков поверки приборов учёта."
-                      screenPage="tasks"
-                      taskRef="T-17"
-                    />
-                  }
+                  element={<TasksPage />}
                 />
                 <Route
                   path="/analytics"
