@@ -522,11 +522,11 @@ OFFICE_SPECS: list[dict[str, object]] = [
     },
     {
         "postal_code": "350020",
-        "name": "ОПС №350020 Одесское",
+        "name": "ОПС №350020 Северное",
         "region": "KRD",
         "type": "urban",
         "heating": "central",
-        "address": "г. Краснодар, ул. Одесская, д. 41",
+        "address": "г. Краснодар, ул. Северная, д. 320",
         "lat": 45.0489,
         "lon": 38.9794,
         "area_m2": 105.0,

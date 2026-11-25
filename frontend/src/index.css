@@ -88,3 +88,7 @@
   top: 6px !important;
   right: 6px !important;
 }
+
+.leaflet-attribution-flag {
+  display: none !important;
+}

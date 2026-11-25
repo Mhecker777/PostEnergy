@@ -1,42 +1,37 @@
 import * as React from "react";
-import { TileLayer } from "react-leaflet";
+import { TileLayer, useMap } from "react-leaflet";
 
-interface TileSource {
-  url: string;
-  attribution: string;
-}
+const MAP_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Почта России';
 
-const TILE_SOURCES: readonly TileSource[] = [
-  {
-    url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-  },
-  {
-    url: "https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png",
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  },
+const TILE_URLS: readonly string[] = [
+  "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
 ];
 
 /**
- * TileLayer with automatic fallback to secondary tile CDN when a provider fails or blocks tiles.
+ * TileLayer with compliant attribution (without Leaflet flag prefix) and neutral CDN fallback.
  */
 export function ResilientTileLayer() {
+  const map = useMap();
   const [sourceIndex, setSourceIndex] = React.useState(0);
-  const currentSource = TILE_SOURCES[sourceIndex];
+  const currentUrl = TILE_URLS[sourceIndex];
+
+  React.useEffect(() => {
+    map.attributionControl?.setPrefix(false);
+  }, [map]);
 
   const handleTileError = React.useCallback(() => {
     setSourceIndex((prev) =>
-      prev + 1 < TILE_SOURCES.length ? prev + 1 : prev,
+      prev + 1 < TILE_URLS.length ? prev + 1 : prev,
     );
   }, []);
 
   return (
     <TileLayer
-      key={currentSource.url}
-      attribution={currentSource.attribution}
-      url={currentSource.url}
+      key={currentUrl}
+      attribution={MAP_ATTRIBUTION}
+      url={currentUrl}
       eventHandlers={{
         tileerror: handleTileError,
       }}
