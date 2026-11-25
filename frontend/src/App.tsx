@@ -7,7 +7,10 @@ import { ToastProvider } from "@/components/ui/toast";
 import { AIProvider } from "@/context/AIContext";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { getDefaultRouteForRole } from "@/lib/navigation";
+import { DashboardPage } from "@/pages/DashboardPage";
 import { LoginPage } from "@/pages/LoginPage";
+import { OfficeDetailPage } from "@/pages/OfficeDetailPage";
+import { OfficesPage } from "@/pages/OfficesPage";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
 import type { UserRole } from "@/types/auth";
 
@@ -87,12 +90,7 @@ export function App() {
                   path="/dashboard"
                   element={
                     <ProtectedRoute allowedRoles={["ops", "regional", "admin"]}>
-                      <PlaceholderPage
-                        title="Сводный дашборд сети"
-                        description="KPI, динамика энергопотребления с учётом ГСОП и прогресс к цели 261-ФЗ."
-                        screenPage="dashboard"
-                        taskRef="T-15"
-                      />
+                      <DashboardPage />
                     </ProtectedRoute>
                   }
                 />
@@ -113,12 +111,7 @@ export function App() {
                   path="/offices"
                   element={
                     <ProtectedRoute allowedRoles={["ops", "regional", "admin"]}>
-                      <PlaceholderPage
-                        title="Реестр отделений"
-                        description="Список ОПС с фильтрами по регионам, классам и полям конструктора."
-                        screenPage="offices"
-                        taskRef="T-15"
-                      />
+                      <OfficesPage />
                     </ProtectedRoute>
                   }
                 />
@@ -126,12 +119,7 @@ export function App() {
                   path="/offices/:id"
                   element={
                     <ProtectedRoute allowedRoles={["ops", "regional", "admin"]}>
-                      <PlaceholderPage
-                        title="Карточка отделения"
-                        description="Детальная информация, счётчики, ГСОП-аналитика и рекомендации."
-                        screenPage="office_detail"
-                        taskRef="T-15"
-                      />
+                      <OfficeDetailPage />
                     </ProtectedRoute>
                   }
                 />
