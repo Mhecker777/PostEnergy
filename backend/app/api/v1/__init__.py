@@ -1,8 +1,11 @@
 from fastapi import APIRouter
 
+from app.api.v1.admin import router as admin_router
 from app.api.v1.auth import router as auth_router
 from app.api.v1.constructor import router as constructor_router
+from app.api.v1.export import router as export_router
 from app.api.v1.health import router as health_router
+from app.api.v1.integrations_1c import router as integrations_1c_router
 from app.api.v1.map import router as map_router
 from app.api.v1.offices import router as offices_router
 from app.api.v1.readings import office_meters_router, readings_router
@@ -17,3 +20,8 @@ api_v1_router.include_router(readings_router, prefix="/readings", tags=["Reading
 api_v1_router.include_router(
     constructor_router, prefix="/constructor", tags=["Constructor"]
 )
+api_v1_router.include_router(export_router, prefix="/export", tags=["Export"])
+api_v1_router.include_router(
+    integrations_1c_router, prefix="/integrations/1c", tags=["1C Integration"]
+)
+api_v1_router.include_router(admin_router, prefix="/admin", tags=["Admin"])
