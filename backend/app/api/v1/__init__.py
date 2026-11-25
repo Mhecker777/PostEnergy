@@ -3,10 +3,14 @@ from fastapi import APIRouter
 from app.api.v1.auth import router as auth_router
 from app.api.v1.constructor import router as constructor_router
 from app.api.v1.health import router as health_router
+from app.api.v1.map import router as map_router
+from app.api.v1.offices import router as offices_router
 
 api_v1_router = APIRouter()
 api_v1_router.include_router(health_router, tags=["Health"])
 api_v1_router.include_router(auth_router, prefix="/auth", tags=["Auth"])
+api_v1_router.include_router(offices_router, prefix="/offices", tags=["Offices"])
+api_v1_router.include_router(map_router, prefix="/map", tags=["Map"])
 api_v1_router.include_router(
     constructor_router, prefix="/constructor", tags=["Constructor"]
 )
