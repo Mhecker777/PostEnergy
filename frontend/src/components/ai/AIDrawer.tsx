@@ -2,6 +2,7 @@ import * as React from "react";
 import {
   BookOpen,
   Bot,
+  Loader2,
   Send,
   Sparkles,
   Trash2,
@@ -79,11 +80,55 @@ function getDefaultQuickPrompts(ctx: ScreenContext): string[] {
   }
 }
 
+function formatMathText(raw: string): string {
+  let text = raw.trim();
+  // Преобразуем \text{...} / \mathrm{...} / \textbf{...} -> содержимое
+  text = text.replace(/\\(?:text|mathrm|textbf|operatorname)\{([^{}]+)\}/g, "$1");
+  // Сначала упрощаем индексы _{...} и степени ^{...}, чтобы внутри \frac{...}{...} не оставались вложенные {}
+  text = text.replace(/_\{([^{}]+)\}/g, "_$1").replace(/\^\{([^{}]+)\}/g, "^$1");
+  // Преобразуем \frac{a}{b} -> (a) / (b)
+  for (let pass = 0; pass < 3; pass += 1) {
+    text = text.replace(
+      /\\frac\{([^{}]+)\}\{([^{}]+)\}/g,
+      (_, num: string, den: string) => {
+        const cleanNum = num.includes(" ") || num.includes("+") || num.includes("-") ? `(${num})` : num;
+        const cleanDen = den.includes(" ") || den.includes("+") || den.includes("-") ? `(${den})` : den;
+        return `${cleanNum} / ${cleanDen}`;
+      },
+    );
+  }
+  const symbolMap: Record<string, string> = {
+    "\\times": "×",
+    "\\cdot": "·",
+    "\\approx": "≈",
+    "\\le": "≤",
+    "\\leq": "≤",
+    "\\ge": "≥",
+    "\\geq": "≥",
+    "\\neq": "≠",
+    "\\pm": "±",
+    "\\Delta": "Δ",
+    "\\Sigma": "Σ",
+    "\\sum": "∑",
+    "\\alpha": "α",
+    "\\beta": "β",
+    "\\eta": "η",
+    "\\degree": "°",
+    "\\circ": "°",
+    "\\rightarrow": "→",
+    "\\%": "%",
+  };
+  for (const [cmd, glyph] of Object.entries(symbolMap)) {
+    text = text.split(cmd).join(glyph);
+  }
+  return text.replace(/\s+/g, " ").trim();
+}
+
 function renderInlineMarkdown(text: string): React.ReactNode[] {
-  // Безопасный разбор **жирного текста**, `инлайн-кода`, *курсива* и _курсива_ без HTML-инъекций
+  // Безопасный разбор **жирного**, `кода`, $формул$, *курсива*, _курсива_ и [ссылок](url) без HTML-инъекций
   const parts: React.ReactNode[] = [];
   const tokenRegex =
-    /(\*\*[^*]+\*\*|`[^`]+`|(?<!\*)\*(?!\*)[^*\n]+?(?<!\*)\*(?!\*)|(?<![\p{L}\p{N}_])_[^_\n]+?_(?![\p{L}\p{N}_]))/gu;
+    /(\*\*[^*]+\*\*|`[^`]+`|\\\([^)\n]+?\\\)|\$[^\s$\n][^$\n]*?\$|(?<!\*)\*(?!\*)[^*\n]+?(?<!\*)\*(?!\*)|(?<![\p{L}\p{N}_])_[^_\n]+?_(?![\p{L}\p{N}_])|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\))/gu;
   let lastIdx = 0;
   let match: RegExpExecArray | null = tokenRegex.exec(text);
   let keyIdx = 0;
@@ -109,6 +154,20 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
         </code>,
       );
     } else if (
+      (token.startsWith("$") && token.endsWith("$")) ||
+      (token.startsWith("\\(") && token.endsWith("\\)"))
+    ) {
+      const expr = token.startsWith("$") ? token.slice(1, -1) : token.slice(2, -2);
+      parts.push(
+        <span
+          key={`m-${keyIdx++}`}
+          data-testid="ai-inline-math"
+          className="inline-block rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-indigo-950"
+        >
+          {formatMathText(expr)}
+        </span>,
+      );
+    } else if (
       (token.startsWith("_") && token.endsWith("_")) ||
       (token.startsWith("*") && token.endsWith("*") && !token.startsWith("**"))
     ) {
@@ -117,6 +176,23 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
           {token.slice(1, -1)}
         </em>,
       );
+    } else if (token.startsWith("[")) {
+      const linkMatch = /^\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(token);
+      if (linkMatch) {
+        parts.push(
+          <a
+            key={`a-${keyIdx++}`}
+            href={linkMatch[2]}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-indigo-700 underline hover:text-indigo-900"
+          >
+            {linkMatch[1]}
+          </a>,
+        );
+      } else {
+        parts.push(token);
+      }
     }
     lastIdx = match.index + token.length;
     match = tokenRegex.exec(text);
@@ -128,10 +204,22 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
   return parts;
 }
 
+function isTableSeparatorLine(line: string): boolean {
+  return /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/.test(line.trim());
+}
+
+function parseTableCells(line: string): string[] {
+  const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  return trimmed.split("|").map((cell) => cell.trim());
+}
+
 export function SafeMarkdown({ content }: { content: string }) {
   const lines = content.split(/\r?\n/);
   const blocks: React.ReactNode[] = [];
-  let listItems: { ordered: boolean; items: string[] } | null = null;
+  let listItems: {
+    ordered: boolean;
+    items: { text: string; checked?: boolean }[];
+  } | null = null;
   let blockKey = 0;
 
   const flushList = () => {
@@ -139,26 +227,175 @@ export function SafeMarkdown({ content }: { content: string }) {
       return;
     }
     const Tag = listItems.ordered ? "ol" : "ul";
+    const hasTasks = listItems.items.some((item) => item.checked !== undefined);
     blocks.push(
       <Tag
         key={`list-${blockKey++}`}
         className={cn(
-          "my-1.5 space-y-1 pl-4 text-xs leading-relaxed text-slate-700",
-          listItems.ordered ? "list-decimal" : "list-disc",
+          "my-1.5 space-y-1 text-xs leading-relaxed text-slate-700",
+          hasTasks ? "list-none pl-1" : cn("pl-4", listItems.ordered ? "list-decimal" : "list-disc"),
         )}
       >
         {listItems.items.map((item, idx) => (
-          <li key={`li-${idx}`}>{renderInlineMarkdown(item)}</li>
+          <li key={`li-${idx}`} className={hasTasks ? "flex items-start gap-1.5" : undefined}>
+            {item.checked !== undefined ? (
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "mt-0.5 inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border text-[9px] font-bold",
+                  item.checked
+                    ? "border-emerald-600 bg-emerald-600 text-white"
+                    : "border-slate-300 bg-white text-transparent",
+                )}
+              >
+                ✓
+              </span>
+            ) : null}
+            <span>{renderInlineMarkdown(item.text)}</span>
+          </li>
         ))}
       </Tag>,
     );
     listItems = null;
   };
 
-  for (const rawLine of lines) {
-    const trimmed = rawLine.trim();
+  for (let i = 0; i < lines.length; i += 1) {
+    const trimmed = lines[i].trim();
     if (!trimmed) {
       flushList();
+      continue;
+    }
+
+    // Fenced code blocks (```...```)
+    if (trimmed.startsWith("```")) {
+      flushList();
+      const codeLines: string[] = [];
+      let j = i + 1;
+      while (j < lines.length && !lines[j].trim().startsWith("```")) {
+        codeLines.push(lines[j]);
+        j += 1;
+      }
+      blocks.push(
+        <pre
+          key={`pre-${blockKey++}`}
+          className="my-2 overflow-x-auto rounded-lg border border-slate-200 bg-slate-900 p-2.5 font-mono text-[11px] leading-relaxed text-slate-100"
+        >
+          <code>{codeLines.join("\n")}</code>
+        </pre>,
+      );
+      i = j;
+      continue;
+    }
+
+    // Block math: $$ ... $$ or \[ ... \]
+    if (trimmed.startsWith("$$") || trimmed.startsWith("\\[")) {
+      flushList();
+      const endDelim = trimmed.startsWith("$$") ? "$$" : "\\]";
+      const startDelimLen = 2;
+      let expr = "";
+      if (trimmed.length > 4 && trimmed.endsWith(endDelim)) {
+        expr = trimmed.slice(startDelimLen, -endDelim.length);
+      } else {
+        const mathLines: string[] = [];
+        const firstRest = trimmed.slice(startDelimLen).trim();
+        if (firstRest) {
+          mathLines.push(firstRest);
+        }
+        let j = i + 1;
+        while (j < lines.length) {
+          const cur = lines[j].trim();
+          if (cur.endsWith(endDelim)) {
+            const beforeEnd = cur.slice(0, -endDelim.length).trim();
+            if (beforeEnd) {
+              mathLines.push(beforeEnd);
+            }
+            break;
+          }
+          mathLines.push(cur);
+          j += 1;
+        }
+        expr = mathLines.join(" ");
+        i = j;
+      }
+      blocks.push(
+        <div
+          key={`math-${blockKey++}`}
+          data-testid="ai-math-block"
+          className="my-2 overflow-x-auto rounded-lg border border-indigo-200 bg-white px-3 py-2 text-center font-mono text-xs font-medium text-indigo-950 shadow-sm"
+        >
+          {formatMathText(expr)}
+        </div>,
+      );
+      continue;
+    }
+
+    // GFM Table: header line with | followed by separator line | --- | --- |
+    if (
+      trimmed.includes("|") &&
+      i + 1 < lines.length &&
+      isTableSeparatorLine(lines[i + 1])
+    ) {
+      flushList();
+      const headers = parseTableCells(trimmed);
+      const bodyRows: string[][] = [];
+      let j = i + 2;
+      while (j < lines.length) {
+        const rowLine = lines[j].trim();
+        if (!rowLine || !rowLine.includes("|")) {
+          break;
+        }
+        bodyRows.push(parseTableCells(rowLine));
+        j += 1;
+      }
+      blocks.push(
+        <div
+          key={`tbl-${blockKey++}`}
+          className="my-2 w-full overflow-x-auto rounded-lg border border-slate-200 bg-white"
+        >
+          <table className="markdown-table w-full border-collapse text-left text-xs [&_td]:border [&_td]:border-slate-200 [&_td]:p-2 [&_th]:border [&_th]:border-slate-200 [&_th]:bg-slate-100 [&_th]:p-2 [&_th]:font-semibold [&_th]:text-slate-800">
+            <thead>
+              <tr>
+                {headers.map((h, hIdx) => (
+                  <th key={`th-${hIdx}`}>{renderInlineMarkdown(h)}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {bodyRows.map((cells, rIdx) => (
+                <tr key={`tr-${rIdx}`} className="even:bg-slate-50/50">
+                  {headers.map((_, cIdx) => (
+                    <td key={`td-${rIdx}-${cIdx}`} className="tabular-nums text-slate-700">
+                      {renderInlineMarkdown(cells[cIdx] ?? "")}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>,
+      );
+      i = j - 1;
+      continue;
+    }
+
+    // Horizontal rule
+    if (/^(-{3,}|\*{3,})$/.test(trimmed)) {
+      flushList();
+      blocks.push(<hr key={`hr-${blockKey++}`} className="my-2 border-slate-200" />);
+      continue;
+    }
+
+    // Task list item (- [ ] / - [x])
+    const taskMatch = /^[-*]\s+\[([ xX])\]\s+(.+)$/.exec(trimmed);
+    if (taskMatch) {
+      if (!listItems || listItems.ordered) {
+        flushList();
+        listItems = { ordered: false, items: [] };
+      }
+      listItems.items.push({
+        text: taskMatch[2],
+        checked: taskMatch[1].toLowerCase() === "x",
+      });
       continue;
     }
 
@@ -168,7 +405,7 @@ export function SafeMarkdown({ content }: { content: string }) {
         flushList();
         listItems = { ordered: false, items: [] };
       }
-      listItems.items.push(bulletMatch[1]);
+      listItems.items.push({ text: bulletMatch[1] });
       continue;
     }
 
@@ -178,7 +415,7 @@ export function SafeMarkdown({ content }: { content: string }) {
         flushList();
         listItems = { ordered: true, items: [] };
       }
-      listItems.items.push(orderedMatch[1]);
+      listItems.items.push({ text: orderedMatch[1] });
       continue;
     }
 
@@ -531,9 +768,26 @@ export function AIDrawer() {
           )}
 
           {sending ? (
-            <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-500">
-              <Sparkles className="h-4 w-4 animate-pulse text-indigo-600" strokeWidth={1.75} />
-              <span>Анализирую данные и нормативы...</span>
+            <div
+              data-testid="ai-loading-indicator"
+              className="flex gap-2.5 justify-start"
+            >
+              <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-700">
+                <Bot className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </div>
+              <div className="w-[85%] space-y-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                <div className="flex items-center gap-2 text-xs font-medium text-indigo-700">
+                  <Loader2
+                    className="h-3.5 w-3.5 shrink-0 animate-spin text-indigo-600"
+                    strokeWidth={2}
+                  />
+                  <span className="animate-pulse">ИИ анализирует данные ОПС...</span>
+                </div>
+                <div className="space-y-1.5">
+                  <div className="h-2.5 w-5/6 animate-pulse rounded bg-slate-200" />
+                  <div className="h-2.5 w-2/3 animate-pulse rounded bg-slate-200" />
+                </div>
+              </div>
             </div>
           ) : null}
 

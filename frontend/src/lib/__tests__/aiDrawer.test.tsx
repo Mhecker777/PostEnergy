@@ -170,4 +170,46 @@ describe("AIDrawer screen_context & sources (T-20)", () => {
       "Автономный режим",
     );
   });
+
+  it("displays loading animation indicator while AI response is pending", async () => {
+    let resolveFetch!: (value: Response) => void;
+    const pendingPromise = new Promise<Response>((resolve) => {
+      resolveFetch = resolve;
+    });
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(pendingPromise));
+
+    render(
+      <MemoryRouter initialEntries={["/dashboard"]}>
+        <ToastProvider>
+          <AIProvider>
+            <ContextTriggerHarness />
+            <AIDrawer />
+          </AIProvider>
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Разобрать с ИИ/i }));
+
+    expect(await screen.findByTestId("ai-loading-indicator")).toHaveTextContent(
+      "ИИ анализирует данные ОПС...",
+    );
+
+    resolveFetch(
+      new Response(
+        JSON.stringify({
+          answer_md: "Готово.",
+          context_label: "Сводный дашборд",
+          sources: [],
+          quick_prompts: [],
+          mode: "llm",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByTestId("ai-loading-indicator")).not.toBeInTheDocument();
+    });
+  });
 });

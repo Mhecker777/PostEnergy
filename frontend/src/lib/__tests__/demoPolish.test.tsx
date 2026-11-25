@@ -131,4 +131,33 @@ describe("Demo Polish features", () => {
     expect(emTags[1].textContent).toBe("Второй");
     expect(container.querySelectorAll("ul li")).toHaveLength(2);
   });
+
+  it("renders 3-column GFM markdown tables, EnPI math formulas, and task lists", () => {
+    const md = [
+      "### Расчёт EnPI",
+      "$$\\text{EnPI} = \\frac{E_{\\text{факт}}}{E_{\\text{база}}}$$",
+      "Норма выполняется при $EnPI \\le 1.0$.",
+      "| ОПС | Факт | Норма |",
+      "| --- | --- | --- |",
+      "| №101000 | 1200 | 1000 |",
+      "| №125009 | 800 | 950 |",
+      "- [x] Проверить ИТП",
+      "- [ ] Настроить график",
+    ].join("\n");
+
+    const { container } = render(<SafeMarkdown content={md} />);
+
+    const table = container.querySelector("table.markdown-table");
+    expect(table).not.toBeNull();
+    expect(table?.querySelectorAll("th")).toHaveLength(3);
+    expect(table?.querySelectorAll("tbody tr")).toHaveLength(2);
+    expect(table?.querySelectorAll("td")).toHaveLength(6);
+
+    expect(screen.getByTestId("ai-math-block")).toHaveTextContent(
+      "EnPI = E_факт / E_база",
+    );
+    expect(screen.getByTestId("ai-inline-math")).toHaveTextContent("EnPI ≤ 1.0");
+    expect(screen.getByText("Проверить ИТП")).toBeInTheDocument();
+    expect(screen.getByText("Настроить график")).toBeInTheDocument();
+  });
 });
