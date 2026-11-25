@@ -117,7 +117,7 @@ describe("DynamicFieldsRenderer.tsx — all 5 field types", () => {
     );
 
     expect(screen.getByText("Установлен ИТП")).toBeInTheDocument();
-    expect(screen.getByText("2 023 г.")).toBeInTheDocument();
+    expect(screen.getByText("2023 г.")).toBeInTheDocument();
     expect(screen.getByText("15.11.2026")).toBeInTheDocument();
     expect(screen.getByText("Да")).toBeInTheDocument();
     expect(screen.getByText("Металлочерепица")).toBeInTheDocument();

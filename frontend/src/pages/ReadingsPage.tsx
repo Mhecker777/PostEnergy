@@ -33,6 +33,7 @@ import { useAuth } from "@/context/AuthContext";
 import {
   formatDate,
   formatNum,
+  formatOfficeName,
   formatPeriod,
   formatRub,
   formatUnitValue,
@@ -719,7 +720,7 @@ export function ReadingsPage() {
                           className="flex min-h-9 items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"
                         >
                           <span className="truncate font-medium">
-                            №{selectedOffice.postal_code} · {selectedOffice.name}
+                            {formatOfficeName(selectedOffice.name, selectedOffice.postal_code)}
                           </span>
                           <Badge variant="info">Моё ОПС</Badge>
                         </div>
@@ -738,7 +739,7 @@ export function ReadingsPage() {
                         >
                           {offices.map((office) => (
                             <option key={office.id} value={office.id}>
-                              №{office.postal_code} · {office.name}
+                              {formatOfficeName(office.name, office.postal_code)}
                             </option>
                           ))}
                         </select>
@@ -1402,7 +1403,7 @@ export function ReadingsPage() {
                       <option value="">Все отделения</option>
                       {offices.map((office) => (
                         <option key={office.id} value={office.id}>
-                          №{office.postal_code} · {office.name}
+                          {formatOfficeName(office.name, office.postal_code)}
                         </option>
                       ))}
                     </select>
@@ -1476,8 +1477,11 @@ export function ReadingsPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-slate-900">
-                          {item.postal_code ? `№${item.postal_code} · ` : ""}
-                          {item.post_office_name ?? `ОПС #${item.post_office_id}`}
+                          {formatOfficeName(
+                            item.post_office_name,
+                            item.postal_code,
+                            `ОПС #${item.post_office_id}`,
+                          )}
                         </p>
                         <p className="text-xs text-slate-500">
                           {getLabel(
@@ -1524,52 +1528,55 @@ export function ReadingsPage() {
               </div>
 
               {/* Десктопная таблица (<= 7 колонок) */}
-              <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white md:block">
+              <div className="hidden w-full overflow-x-auto rounded-xl border border-slate-200 bg-white md:block">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium uppercase text-slate-500">
                     <tr>
-                      <th className="px-4 py-3">Период</th>
+                      <th className="whitespace-nowrap px-4 py-3">Период</th>
                       <th className="px-4 py-3">ОПС</th>
-                      <th className="px-4 py-3">Ресурс</th>
-                      <th className="px-4 py-3 text-right">Показание</th>
-                      <th className="px-4 py-3 text-right">Расход</th>
-                      <th className="px-4 py-3 text-right">Сумма, ₽</th>
-                      <th className="px-4 py-3">Источник</th>
+                      <th className="whitespace-nowrap px-4 py-3">Ресурс</th>
+                      <th className="whitespace-nowrap px-4 py-3 text-right">Показание</th>
+                      <th className="whitespace-nowrap px-4 py-3 text-right">Расход</th>
+                      <th className="whitespace-nowrap px-4 py-3 text-right">Сумма, ₽</th>
+                      <th className="whitespace-nowrap px-4 py-3">Источник</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
                     {historyItems.map((item) => (
                       <tr key={item.id} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-3 tabular-nums text-slate-700">
+                        <td className="whitespace-nowrap px-4 py-3 tabular-nums text-slate-700">
                           {String(item.period_month).padStart(2, "0")}.
                           {item.period_year}
                         </td>
                         <td className="px-4 py-3 font-medium text-slate-900">
-                          {item.postal_code ? `№${item.postal_code}` : ""}{" "}
-                          {item.post_office_name ?? ""}
+                          {formatOfficeName(
+                            item.post_office_name,
+                            item.postal_code,
+                            `ОПС #${item.post_office_id}`,
+                          )}
                         </td>
-                        <td className="px-4 py-3 text-slate-700">
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-700">
                           {getLabel(
                             RESOURCE_LABELS,
                             item.resource_type as ResourceType,
                             item.resource_type ?? "—",
                           )}
                         </td>
-                        <td className="px-4 py-3 text-right font-medium tabular-nums text-slate-900">
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums text-slate-900">
                           {formatNum(item.value_cumulative, 2)}{" "}
                           <span className="text-xs text-slate-500">
                             {item.unit ?? ""}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right tabular-nums text-slate-700">
+                        <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700">
                           {formatNum(item.consumption, 2)}
                         </td>
-                        <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-slate-900">
                           {formatRub(item.cost_rub)}
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <Badge variant="neutral">
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <div className="flex flex-nowrap items-center gap-1.5">
+                            <Badge variant="neutral" className="whitespace-nowrap">
                               {getLabel(
                                 SOURCE_LABELS,
                                 item.source,
@@ -1577,7 +1584,9 @@ export function ReadingsPage() {
                               )}
                             </Badge>
                             {item.validation_status === "confirmed_anomaly" ? (
-                              <Badge variant="warning">Подтверждено</Badge>
+                              <Badge variant="warning" className="whitespace-nowrap">
+                                Подтверждено
+                              </Badge>
                             ) : null}
                           </div>
                         </td>

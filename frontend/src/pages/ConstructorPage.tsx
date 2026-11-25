@@ -454,7 +454,7 @@ export function ConstructorPage() {
           </Card>
 
           {/* Элементы выбранного справочника справа */}
-          <Card className="lg:col-span-8">
+          <Card className="min-w-0 lg:col-span-8">
             <CardHeader>
               <CardTitle>
                 {selectedDictionary
@@ -500,14 +500,14 @@ export function ConstructorPage() {
                     </Button>
                   </form>
 
-                  <div className="overflow-x-auto rounded-xl border border-slate-200">
+                  <div className="w-full overflow-x-auto rounded-xl border border-slate-200">
                     <table className="w-full border-collapse text-left text-sm">
                       <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium uppercase text-slate-500">
                         <tr>
-                          <th className="px-4 py-2.5">Название</th>
-                          <th className="px-4 py-2.5">Код</th>
-                          <th className="px-4 py-2.5">Статус</th>
-                          <th className="px-4 py-2.5 text-right">Действие</th>
+                          <th className="whitespace-nowrap px-4 py-2.5">Название</th>
+                          <th className="whitespace-nowrap px-4 py-2.5">Код</th>
+                          <th className="whitespace-nowrap px-4 py-2.5">Статус</th>
+                          <th className="whitespace-nowrap px-4 py-2.5 text-right">Действие</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200">
@@ -516,18 +516,21 @@ export function ConstructorPage() {
                             key={item.id}
                             className={cn(!item.is_active && "bg-slate-50 opacity-60")}
                           >
-                            <td className="px-4 py-2.5 font-medium text-slate-900">
+                            <td className="whitespace-nowrap px-4 py-2.5 font-medium text-slate-900">
                               {item.label}
                             </td>
-                            <td className="px-4 py-2.5 font-mono text-xs text-slate-500">
+                            <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-slate-500">
                               {item.code}
                             </td>
-                            <td className="px-4 py-2.5">
-                              <Badge variant={item.is_active ? "success" : "neutral"}>
+                            <td className="whitespace-nowrap px-4 py-2.5">
+                              <Badge
+                                className="whitespace-nowrap"
+                                variant={item.is_active ? "success" : "neutral"}
+                              >
                                 {item.is_active ? "Активен" : "В архиве"}
                               </Badge>
                             </td>
-                            <td className="px-4 py-2.5 text-right">
+                            <td className="whitespace-nowrap px-4 py-2.5 text-right">
                               <Button
                                 type="button"
                                 size="sm"
@@ -559,7 +562,7 @@ export function ConstructorPage() {
         </div>
       ) : (
         /* Вкладка 2: Пользовательские поля */
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap gap-2">
               {ENTITY_OPTIONS.map((opt) => (
@@ -585,17 +588,17 @@ export function ConstructorPage() {
             </Button>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <div className="w-full overflow-x-auto rounded-xl border border-slate-200 bg-white">
             <table className="w-full border-collapse text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium uppercase text-slate-500">
                 <tr>
-                  <th className="px-4 py-3">Название</th>
-                  <th className="px-4 py-3">Ключ (field_key)</th>
-                  <th className="px-4 py-3">Тип</th>
-                  <th className="px-4 py-3">Справочник / Ед.</th>
-                  <th className="px-4 py-3">В фильтрах</th>
-                  <th className="px-4 py-3">Статус</th>
-                  <th className="px-4 py-3 text-right">Действие</th>
+                  <th className="whitespace-nowrap px-4 py-3">Название</th>
+                  <th className="whitespace-nowrap px-4 py-3">Ключ (field_key)</th>
+                  <th className="whitespace-nowrap px-4 py-3">Тип</th>
+                  <th className="whitespace-nowrap px-4 py-3">Справочник / Ед.</th>
+                  <th className="whitespace-nowrap px-4 py-3">В фильтрах</th>
+                  <th className="whitespace-nowrap px-4 py-3">Статус</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right">Действие</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
@@ -614,17 +617,17 @@ export function ConstructorPage() {
                       key={field.id}
                       className={cn(!field.is_active && "bg-slate-50 opacity-65")}
                     >
-                      <td className="px-4 py-3 font-medium text-slate-900">
+                      <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900">
                         {field.label}
                         {field.is_required ? (
                           <span className="ml-1 text-red-600">*</span>
                         ) : null}
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-slate-600">
+                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600">
                         {field.field_key}
                       </td>
-                      <td className="px-4 py-3">
-                        <Badge variant="neutral">
+                      <td className="whitespace-nowrap px-4 py-3">
+                        <Badge className="whitespace-nowrap" variant="neutral">
                           {getLabel(
                             CUSTOM_FIELD_TYPE_LABELS,
                             field.field_type,
@@ -632,25 +635,30 @@ export function ConstructorPage() {
                           )}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3 text-xs text-slate-600">
+                      <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-600">
                         {field.dictionary_id
                           ? dictById.get(field.dictionary_id)?.name ??
                             `Справочник #${field.dictionary_id}`
                           : field.unit || "—"}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="whitespace-nowrap px-4 py-3">
                         {field.is_filterable ? (
-                          <Badge variant="info">В реестре</Badge>
+                          <Badge className="whitespace-nowrap" variant="info">
+                            В реестре
+                          </Badge>
                         ) : (
                           <span className="text-xs text-slate-400">Нет</span>
                         )}
                       </td>
-                      <td className="px-4 py-3">
-                        <Badge variant={field.is_active ? "success" : "neutral"}>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        <Badge
+                          className="whitespace-nowrap"
+                          variant={field.is_active ? "success" : "neutral"}
+                        >
                           {field.is_active ? "Активно" : "Скрыто"}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Button
                           type="button"
                           size="sm"

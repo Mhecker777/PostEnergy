@@ -14,6 +14,14 @@ interface DynamicFieldsRendererProps {
   onChange?: (fieldKey: string, value: CustomFieldValue) => void;
 }
 
+function isYearCustomField(field: CustomFieldDefOut): boolean {
+  return (
+    field.field_key.toLowerCase().includes("year") ||
+    field.unit?.trim() === "г." ||
+    /год/i.test(field.label)
+  );
+}
+
 export function DynamicFieldsRenderer({
   fields,
   dictionaries,
@@ -51,7 +59,9 @@ export function DynamicFieldsRenderer({
             );
           } else if (field.field_type === "number") {
             if (typeof rawVal === "number") {
-              const formatted = formatNum(rawVal, 2);
+              const formatted = formatNum(rawVal, 2, {
+                disableGrouping: isYearCustomField(field),
+              });
               displayValue = field.unit ? `${formatted} ${field.unit}` : formatted;
             }
           } else if (field.field_type === "dictionary") {

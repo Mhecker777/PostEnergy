@@ -18,7 +18,7 @@ import {
   type MapColorMode,
 } from "@/lib/mapUtils";
 import { cn } from "@/lib/utils";
-import type { MapOfficePoint, MapOfficesResponse } from "@/types/map";
+import type { MapOfficePoint, MapOfficesResponse, RegionOut } from "@/types/map";
 
 const OFFICE_TYPES: readonly OfficeTypeCode[] = [
   "flagship",
@@ -57,6 +57,7 @@ export function MapPage() {
   );
 
   const [data, setData] = React.useState<MapOfficesResponse | null>(null);
+  const [allRegions, setAllRegions] = React.useState<RegionOut[]>([]);
   const [loading, setLoading] = React.useState<boolean>(true);
 
   React.useEffect(() => {
@@ -74,6 +75,22 @@ export function MapPage() {
       .then((res) => {
         if (active) {
           setData(res);
+          setAllRegions((prev) => {
+            if (regionId === null && res.regions.length > 0) {
+              return res.regions;
+            }
+            if (prev.length === 0) {
+              return res.regions;
+            }
+            const knownIds = new Set(prev.map((r) => r.id));
+            const merged = [...prev];
+            for (const reg of res.regions) {
+              if (!knownIds.has(reg.id)) {
+                merged.push(reg);
+              }
+            }
+            return merged;
+          });
         }
       })
       .catch(() => {
@@ -114,9 +131,14 @@ export function MapPage() {
     setScreenContext,
   ]);
 
+  const availableRegions = React.useMemo(
+    () => (allRegions.length > 0 ? allRegions : (data?.regions ?? [])),
+    [allRegions, data?.regions],
+  );
+
   const targetView = React.useMemo(
-    () => getRegionTargetView(regionId, data?.regions ?? []),
-    [regionId, data?.regions],
+    () => getRegionTargetView(regionId, availableRegions),
+    [regionId, availableRegions],
   );
 
   const handleAnalyzeWithAI = React.useCallback(
@@ -172,9 +194,9 @@ export function MapPage() {
   const summary = data?.summary ?? { total: 0, critical: 0, warning: 0, ok: 0 };
 
   return (
-    <div className="relative h-[calc(100vh-3.5rem)] w-full overflow-hidden bg-slate-100">
+    <div className="relative isolate h-[calc(100vh-3.5rem)] w-full overflow-hidden bg-slate-100">
       {/* Floating top filter panel */}
-      <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-col gap-2">
+      <div className="pointer-events-none absolute inset-x-3 top-3 z-[800] flex flex-col gap-2">
         <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 p-2.5 shadow-sm backdrop-blur">
           {/* Region flyTo chips */}
           <div className="flex flex-wrap items-center gap-1.5">
@@ -195,7 +217,7 @@ export function MapPage() {
               <span>Вся сеть</span>
             </button>
 
-            {(data?.regions ?? []).map((reg) => {
+            {availableRegions.map((reg) => {
               const isSelected = regionId === reg.id;
               const shortLabel = REGION_SHORT_NAMES[reg.code] ?? reg.name;
               return (
@@ -338,7 +360,7 @@ export function MapPage() {
       )}
 
       {/* Bottom-left legend + problem counter */}
-      <div className="pointer-events-auto absolute bottom-4 left-3 z-20 max-w-xs rounded-xl border border-slate-200 bg-white/95 p-3 shadow-sm backdrop-blur">
+      <div className="pointer-events-auto absolute bottom-4 left-3 z-[800] max-w-xs rounded-xl border border-slate-200 bg-white/95 p-3 shadow-sm backdrop-blur">
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2 text-xs font-semibold tabular-nums">
           <span className="text-slate-800">ОПС: {summary.total}</span>
           <span className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-red-700">

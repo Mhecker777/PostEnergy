@@ -34,7 +34,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { useAI } from "@/context/AIContext";
 import { useAuth } from "@/context/AuthContext";
-import { formatDate, formatNum, formatPeriod, formatRub } from "@/lib/format";
+import { formatDate, formatNum, formatOfficeName, formatPeriod, formatRub } from "@/lib/format";
 import {
   RESOURCE_LABELS,
   TASK_STATUS_LABELS,
@@ -690,7 +690,7 @@ export function TasksPage() {
                   {riskData.items.map((item) => (
                     <tr key={item.meter_id}>
                       <td className="px-3 py-2 font-medium text-slate-900">
-                        №{item.postal_code} · {item.post_office_name}
+                        {formatOfficeName(item.post_office_name, item.postal_code)}
                       </td>
                       <td className="px-3 py-2 text-slate-700">
                         {getLabel(
@@ -786,7 +786,7 @@ export function TasksPage() {
               <option value="">Все отделения</option>
               {offices.map((o) => (
                 <option key={o.id} value={o.id}>
-                  №{o.postal_code} · {o.name}
+                  {formatOfficeName(o.name, o.postal_code)}
                 </option>
               ))}
             </select>
@@ -810,8 +810,8 @@ export function TasksPage() {
           </div>
         </Card>
       ) : viewMode === "calendar" ? (
-        <Card>
-          <CardContent className="space-y-4 pt-5">
+        <Card className="min-w-0">
+          <CardContent className="min-w-0 space-y-4 pt-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Button
@@ -857,15 +857,15 @@ export function TasksPage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="w-full overflow-x-auto">
               <div
                 data-testid="tasks-calendar-grid"
-                className="grid min-w-[720px] grid-cols-7 overflow-hidden rounded-xl border border-slate-200 bg-slate-200 gap-px"
+                className="grid min-w-[700px] grid-cols-[repeat(7,minmax(100px,1fr))] overflow-hidden rounded-xl border border-slate-200 bg-slate-200 gap-px"
               >
                 {WEEKDAY_HEADERS.map((wd) => (
                   <div
                     key={wd}
-                    className="bg-slate-50 px-2.5 py-2 text-center text-xs font-semibold uppercase text-slate-500"
+                    className="min-w-[100px] whitespace-nowrap bg-slate-50 px-2.5 py-2 text-center text-xs font-semibold uppercase text-slate-500"
                   >
                     {wd}
                   </div>
@@ -878,7 +878,7 @@ export function TasksPage() {
                       key={cell.dateIso}
                       data-date={cell.dateIso}
                       className={cn(
-                        "min-h-28 bg-white p-2",
+                        "min-h-28 min-w-[100px] bg-white p-2",
                         !cell.inCurrentMonth && "bg-slate-50/70 text-slate-400",
                       )}
                     >
@@ -914,7 +914,7 @@ export function TasksPage() {
                                 "block w-full truncate rounded-md border px-1.5 py-1 text-left text-[11px] font-medium transition-colors",
                                 resolveTaskChipClasses(task, todayIso),
                               )}
-                              title={`${task.title}${task.postal_code ? ` (ОПС №${task.postal_code})` : ""}`}
+                              title={`${task.title}${task.postal_code ? ` (${formatOfficeName(task.post_office_name, task.postal_code)})` : ""}`}
                             >
                               {overdue ? "! " : ""}
                               {task.postal_code ? `№${task.postal_code} · ` : ""}
@@ -949,17 +949,17 @@ export function TasksPage() {
           </p>
         </Card>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <div className="w-full overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full border-collapse text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium uppercase text-slate-500">
               <tr>
-                <th className="px-4 py-3">Срок</th>
+                <th className="whitespace-nowrap px-4 py-3">Срок</th>
                 <th className="px-4 py-3">ОПС</th>
-                <th className="px-4 py-3">Тип</th>
+                <th className="whitespace-nowrap px-4 py-3">Тип</th>
                 <th className="px-4 py-3">Задача</th>
                 <th className="px-4 py-3">Подрядчик</th>
-                <th className="px-4 py-3">Статус</th>
-                <th className="px-4 py-3 text-right">Стоимость</th>
+                <th className="whitespace-nowrap px-4 py-3">Статус</th>
+                <th className="whitespace-nowrap px-4 py-3 text-right">Стоимость</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -976,17 +976,20 @@ export function TasksPage() {
                   >
                     <td
                       className={cn(
-                        "px-4 py-3 tabular-nums",
+                        "whitespace-nowrap px-4 py-3 tabular-nums",
                         overdue ? "font-semibold text-red-700" : "text-slate-700",
                       )}
                     >
                       {formatDate(task.due_date)}
                     </td>
                     <td className="px-4 py-3 font-medium text-slate-900">
-                      {task.postal_code ? `№${task.postal_code}` : ""}{" "}
-                      {task.post_office_name ?? `#${task.post_office_id}`}
+                      {formatOfficeName(
+                        task.post_office_name,
+                        task.postal_code,
+                        `ОПС #${task.post_office_id}`,
+                      )}
                     </td>
-                    <td className="px-4 py-3 text-slate-700">
+                    <td className="whitespace-nowrap px-4 py-3 text-slate-700">
                       {getLabel(
                         TASK_TYPE_LABELS,
                         task.task_type_code as TaskTypeCode,
@@ -999,8 +1002,9 @@ export function TasksPage() {
                     <td className="px-4 py-3 text-slate-600">
                       {task.contractor_name ?? "Собственные силы"}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="whitespace-nowrap px-4 py-3">
                       <Badge
+                        className="whitespace-nowrap"
                         variant={
                           task.status === "done"
                             ? "success"
@@ -1018,7 +1022,7 @@ export function TasksPage() {
                         )}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums text-slate-900">
+                    <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-900">
                       {task.actual_cost_rub !== null
                         ? formatRub(task.actual_cost_rub)
                         : task.estimated_cost_rub !== null
@@ -1083,7 +1087,7 @@ export function TasksPage() {
                   >
                     {offices.map((o) => (
                       <option key={o.id} value={o.id}>
-                        №{o.postal_code} · {o.name}
+                        {formatOfficeName(o.name, o.postal_code)}
                       </option>
                     ))}
                   </select>
@@ -1326,8 +1330,11 @@ export function TasksPage() {
                 <div>
                   <p className="text-xs text-slate-500">Отделение</p>
                   <p className="mt-0.5 font-medium text-slate-900">
-                    {selectedTask.postal_code ? `№${selectedTask.postal_code} · ` : ""}
-                    {selectedTask.post_office_name ?? `#${selectedTask.post_office_id}`}
+                    {formatOfficeName(
+                      selectedTask.post_office_name,
+                      selectedTask.postal_code,
+                      `ОПС #${selectedTask.post_office_id}`,
+                    )}
                   </p>
                 </div>
                 <div>

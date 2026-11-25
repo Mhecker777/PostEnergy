@@ -355,7 +355,7 @@ export function OfficeDetailPage() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-semibold text-slate-500">
-                  ОПС №{office.postal_code} · {office.region_name}
+                  Индекс {office.postal_code} · {office.region_name}
                 </span>
                 <span
                   className={cn(

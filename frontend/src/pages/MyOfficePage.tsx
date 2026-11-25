@@ -30,7 +30,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { useAI } from "@/context/AIContext";
 import { useAuth } from "@/context/AuthContext";
-import { formatDate, formatNum, formatRub } from "@/lib/format";
+import { formatDate, formatNum, formatOfficeName, formatRub } from "@/lib/format";
 import {
   EFFICIENCY_CLASS_BADGE_CLASSES,
   OFFICE_STATUS_LABELS,
@@ -288,7 +288,7 @@ export function MyOfficePage() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="break-words text-lg font-semibold text-slate-900">
-                    ОПС №{office.postal_code} · {office.name}
+                    {formatOfficeName(office.name, office.postal_code)}
                   </h2>
                 </div>
                 <p className="mt-1 flex items-start gap-1.5 break-words text-sm text-slate-500">
@@ -358,15 +358,15 @@ export function MyOfficePage() {
           type="button"
           size="lg"
           onClick={() => navigate("/readings")}
-          className="h-auto min-h-12 w-full justify-between px-4 py-3 text-left"
+          className="h-auto min-h-12 w-full min-w-0 flex-wrap justify-between gap-2 whitespace-normal px-3.5 py-2.5 text-left"
         >
-          <span className="flex items-center gap-2.5">
+          <span className="flex min-w-0 items-center gap-2">
             <Gauge className="h-5 w-5 shrink-0" strokeWidth={1.75} />
             <span className="text-sm font-semibold sm:text-base">
               Передать показания счётчиков
             </span>
           </span>
-          <span className="rounded-full bg-blue-600 px-2 py-0.5 text-xs tabular-nums">
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-blue-600 px-2 py-0.5 text-xs tabular-nums">
             {meters.filter((m) => m.is_active).length} приб.
           </span>
         </Button>
@@ -376,7 +376,7 @@ export function MyOfficePage() {
           variant="outline"
           size="lg"
           onClick={() => setFaultModalOpen(true)}
-          className="h-auto min-h-12 w-full justify-start gap-2.5 border-amber-300 bg-amber-50/70 px-4 py-3 text-amber-950 hover:bg-amber-100"
+          className="h-auto min-h-12 w-full min-w-0 flex-wrap justify-start gap-2 whitespace-normal border-amber-300 bg-amber-50/70 px-3.5 py-2.5 text-left text-amber-950 hover:bg-amber-100"
         >
           <Wrench className="h-5 w-5 shrink-0 text-amber-700" strokeWidth={1.75} />
           <span className="text-sm font-semibold sm:text-base">
@@ -571,7 +571,7 @@ export function MyOfficePage() {
                       <Check className="h-4 w-4" strokeWidth={1.75} />
                       {completingTaskId === task.id
                         ? "Сохранение..."
-                        : "Выполнено ✓"}
+                        : "Выполнено"}
                     </Button>
                   ) : (
                     <span className="text-xs font-medium text-emerald-700">

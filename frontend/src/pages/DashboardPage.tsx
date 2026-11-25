@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAI } from "@/context/AIContext";
-import { formatNum, formatPeriod, formatRub } from "@/lib/format";
+import { formatNum, formatOfficeName, formatPeriod, formatRub } from "@/lib/format";
 import {
   EFFICIENCY_CLASS_BADGE_CLASSES,
   RESOURCE_COLORS,
@@ -394,10 +394,10 @@ export function DashboardPage() {
               >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-slate-900">
-                    {item.name}
+                    {formatOfficeName(item.name, item.postal_code)}
                   </p>
                   <p className="text-xs text-slate-500">
-                    ОПС №{item.postal_code} · {item.region_name}
+                    Индекс {item.postal_code} · {item.region_name}
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
@@ -439,7 +439,7 @@ export function DashboardPage() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <p className="truncate text-sm font-semibold text-slate-900">
-                      {item.name}
+                      {formatOfficeName(item.name, item.postal_code)}
                     </p>
                     <span
                       className={cn(
@@ -453,7 +453,7 @@ export function DashboardPage() {
                     </span>
                   </div>
                   <p className="text-xs text-slate-500">
-                    ОПС №{item.postal_code} · {item.region_name}
+                    Индекс {item.postal_code} · {item.region_name}
                   </p>
                 </div>
                 <div className="shrink-0 text-right">

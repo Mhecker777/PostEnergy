@@ -32,7 +32,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { useAI } from "@/context/AIContext";
 import { useAuth } from "@/context/AuthContext";
-import { formatNum, formatRub } from "@/lib/format";
+import { formatNum, formatOfficeName, formatRub } from "@/lib/format";
 import {
   ANOMALY_STATUS_LABELS,
   ANOMALY_TYPE_LABELS,
@@ -343,7 +343,7 @@ export function AnalyticsPage() {
       },
       yAxis: {
         type: "category",
-        data: topRows.map((r) => `№${r.postal_code} ${r.name}`),
+        data: topRows.map((r) => formatOfficeName(r.name, r.postal_code)),
         axisLabel: { color: "#0F172A", fontSize: 11, width: 170, overflow: "truncate" },
       },
       series: [
@@ -561,13 +561,13 @@ export function AnalyticsPage() {
                 </CardContent>
               </Card>
 
-              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+              <div className="w-full overflow-x-auto rounded-xl border border-slate-200 bg-white">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium uppercase text-slate-500">
                     <tr>
                       <th className="px-4 py-3">ОПС</th>
-                      <th className="px-4 py-3">Класс</th>
-                      <th className="px-4 py-3 text-right">
+                      <th className="whitespace-nowrap px-4 py-3">Класс</th>
+                      <th className="whitespace-nowrap px-4 py-3 text-right">
                         <button
                           type="button"
                           onClick={() => handleSortClick("electricity_per_m2")}
@@ -576,7 +576,7 @@ export function AnalyticsPage() {
                           кВт·ч/м² <ArrowDownUp className="h-3 w-3" />
                         </button>
                       </th>
-                      <th className="px-4 py-3 text-right">
+                      <th className="whitespace-nowrap px-4 py-3 text-right">
                         <button
                           type="button"
                           onClick={() => handleSortClick("heat_per_m2_gsop")}
@@ -585,7 +585,7 @@ export function AnalyticsPage() {
                           Гкал/(м²·ГСОП) <ArrowDownUp className="h-3 w-3" />
                         </button>
                       </th>
-                      <th className="px-4 py-3 text-right">
+                      <th className="whitespace-nowrap px-4 py-3 text-right">
                         <button
                           type="button"
                           onClick={() => handleSortClick("cost_per_m2")}
@@ -594,7 +594,7 @@ export function AnalyticsPage() {
                           ₽/м² <ArrowDownUp className="h-3 w-3" />
                         </button>
                       </th>
-                      <th className="px-4 py-3 text-right">
+                      <th className="whitespace-nowrap px-4 py-3 text-right">
                         <button
                           type="button"
                           onClick={() => handleSortClick("cost_per_visitor")}
@@ -603,7 +603,7 @@ export function AnalyticsPage() {
                           ₽/посет. <ArrowDownUp className="h-3 w-3" />
                         </button>
                       </th>
-                      <th className="px-4 py-3 text-right">
+                      <th className="whitespace-nowrap px-4 py-3 text-right">
                         <button
                           type="button"
                           onClick={() => handleSortClick("yoy_delta_pct")}
@@ -625,7 +625,7 @@ export function AnalyticsPage() {
                         >
                           <td className="px-4 py-3">
                             <p className="font-medium text-slate-900">
-                              №{row.postal_code} · {row.name}
+                              {formatOfficeName(row.name, row.postal_code)}
                             </p>
                             <p className="text-xs text-slate-500">
                               {row.region_name} · {formatNum(row.area_m2, 0)} м²
@@ -695,7 +695,7 @@ export function AnalyticsPage() {
                   <option value="">Все отделения</option>
                   {offices.map((o) => (
                     <option key={o.id} value={o.id}>
-                      №{o.postal_code} · {o.name}
+                      {formatOfficeName(o.name, o.postal_code)}
                     </option>
                   ))}
                 </select>
@@ -771,8 +771,11 @@ export function AnalyticsPage() {
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="space-y-1">
                             <p className="text-xs font-medium text-slate-500">
-                              {rec.postal_code ? `№${rec.postal_code} · ` : ""}
-                              {rec.post_office_name ?? `ОПС #${rec.post_office_id}`}
+                              {formatOfficeName(
+                                rec.post_office_name,
+                                rec.postal_code,
+                                `ОПС #${rec.post_office_id}`,
+                              )}
                             </p>
                             <h3 className="text-sm font-semibold text-slate-900">
                               {rec.title}
@@ -866,8 +869,11 @@ export function AnalyticsPage() {
                                 />
                               )}
                               <span className="text-xs font-medium text-slate-600">
-                                {anom.postal_code ? `№${anom.postal_code} · ` : ""}
-                                {anom.post_office_name ?? `ОПС #${anom.post_office_id}`}
+                                {formatOfficeName(
+                                  anom.post_office_name,
+                                  anom.postal_code,
+                                  `ОПС #${anom.post_office_id}`,
+                                )}
                               </span>
                               <Badge
                                 variant={
@@ -1020,7 +1026,7 @@ export function AnalyticsPage() {
                   >
                     {offices.map((o) => (
                       <option key={o.id} value={o.id}>
-                        №{o.postal_code} · {o.name}
+                        {formatOfficeName(o.name, o.postal_code)}
                       </option>
                     ))}
                   </select>

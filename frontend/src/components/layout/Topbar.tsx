@@ -15,12 +15,22 @@ export function Topbar() {
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 md:px-6">
       <div className="flex min-w-0 items-center gap-1.5 text-sm">
-        <span className="hidden text-slate-400 sm:inline">Сеть ОПС</span>
+        <span
+          className="hidden truncate text-slate-400 sm:inline"
+          title="Сеть ОПС"
+        >
+          Сеть ОПС
+        </span>
         <ChevronRight
           className="hidden h-4 w-4 shrink-0 text-slate-400 sm:inline"
           strokeWidth={1.75}
         />
-        <h1 className="truncate font-semibold text-slate-900">{pageTitle}</h1>
+        <h1
+          className="truncate font-semibold text-slate-900"
+          title={pageTitle}
+        >
+          {pageTitle}
+        </h1>
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
