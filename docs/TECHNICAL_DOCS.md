@@ -243,7 +243,7 @@ $$\text{Score} = 0.50 \cdot \text{EnergyScore} + 0.30 \cdot \text{SLAScore} + 0.
 
 ### 5.1. Ключевые группы REST API (`/api/v1`)
 
-Подробные схемы запросов и ответов зафиксированы в [docs/API_CONTRACTS.md](API_CONTRACTS.md) и в интерактивном Swagger UI `/api/docs`:
+Подробные схемы запросов и ответов доступны в интерактивном Swagger UI `/api/docs`:
 
 - **Health & Auth:** `GET /health`, `POST /auth/login`, `POST /auth/demo-switch`, `GET /auth/me`.
 - **Карта и реестр ОПС:** `GET /map/offices`, `GET/POST /offices`, `GET/PATCH /offices/{id}`, `POST /offices/{id}/photos`.
